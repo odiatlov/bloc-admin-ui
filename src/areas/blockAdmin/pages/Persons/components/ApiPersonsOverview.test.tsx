@@ -23,7 +23,7 @@ const a = 'a7845fca-2096-4ba1-a54c-3f331c4d9844'
 const b = '7e3a4eb9-fc2f-42fa-baf2-f0c89bf159ea'
 const person: PersonResponse = {
   id: 'd4e749ea-6b03-44f5-b242-3b7d009f26e6', firstName: 'Ion', lastName: 'Extern', fullName: 'Ion Extern',
-  phone: null, email: null, userId: null, hasRegisteredAccount: false, canDeleteUnlinkedProfile: false,
+  phone: null, email: null, userId: null, hasRegisteredAccount: false, canEditProfile: true, canDeleteUnlinkedProfile: false,
   roles: [], blockRoles: [], status: 'active', apartmentCount: 0, blocks: [], adminAccounts: [], apartments: [],
   wasExistingIdentity: false, createdAt: '2026-11-02T08:00:00Z', updatedAt: '2026-11-02T08:00:00Z',
 }

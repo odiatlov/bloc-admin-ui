@@ -71,6 +71,7 @@ export type PersonResponse = {
   email: string | null
   userId: string | null
   hasRegisteredAccount: boolean
+  canEditProfile?: boolean
   canDeleteUnlinkedProfile: boolean
   roles: string[]
   blockRoles?: { blockId: string; blockName?: string; role: string }[]
@@ -109,6 +110,7 @@ export type UpdatePersonRequest = CreatePersonRequest & {
 }
 
 export type UpdatePersonProfileRequest = {
+  phone?: string
   firstName: string
   lastName: string
   email: string

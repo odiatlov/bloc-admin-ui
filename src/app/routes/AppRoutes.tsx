@@ -25,6 +25,9 @@ import SuperAdminConsumption from '../../areas/supportPlatform/pages/SuperAdminC
 import { RoleContext } from '../../contexts/RoleContext'
 import AppLayout from '../../layouts/AppLayout'
 import Login from '../../pages/Login/Login'
+import AccountCreation from '../../pages/AccountCreation/AccountCreation'
+import InvitationReview from '../../pages/InvitationReview/InvitationReview'
+import AccountSecurity from '../../pages/AccountSecurity/AccountSecurity'
 import ProtectedRoute from './ProtectedRoute'
 
 type AppRoutesProps = {
@@ -49,6 +52,14 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ themeMode, toggleTheme }) => (
   <Routes>
     <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
     <Route path="/login" element={<Login />} />
+    <Route path="/create-account" element={<AccountCreation />} />
+    <Route path="/activate-account" element={<AccountCreation />} />
+    <Route path="/confirm-email" element={<AccountCreation />} />
+    <Route path="/review-invitation" element={<InvitationReview />} />
+    <Route path="/account/security" element={<AccountSecurity mode="manage" />} />
+    <Route path="/forgot-password" element={<AccountSecurity mode="recovery" />} />
+    <Route path="/reset-password" element={<AccountSecurity mode="confirm" />} />
+    <Route path="/confirm-email-change" element={<AccountSecurity mode="confirm" />} />
     <Route path="/admin" element={<AppLayout toggleTheme={toggleTheme} themeMode={themeMode} />}>
         <Route index element={<ProtectedRoute permission="dashboard"><DashboardRoute /></ProtectedRoute>} />
         <Route path="dashboard" element={<ProtectedRoute permission="dashboard"><DashboardRoute /></ProtectedRoute>} />

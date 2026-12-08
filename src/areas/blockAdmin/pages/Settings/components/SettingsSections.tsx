@@ -11,6 +11,8 @@ import Paper from '@mui/material/Paper'
 import Select from '@mui/material/Select'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import LoadErrorState from '../../../../../components/shared/LoadErrorState'
 import { RoleContext } from '../../../../../contexts/RoleContext'
@@ -28,7 +30,7 @@ const ResidentSettings: React.FC<Omit<SettingsSectionsProps, 'mode'>> = ({ resid
   const { t } = useTranslation()
   const { account, refreshAccounts } = React.useContext(RoleContext)
   const [residentProfile, setResidentProfile] = React.useState<PersonResponse | null>(null)
-  const [residentProfileForm, setResidentProfileForm] = React.useState({ firstName: '', lastName: '', email: '' })
+  const [residentProfileForm, setResidentProfileForm] = React.useState({ firstName: '', lastName: '', email: '', phone: '' })
   const [isResidentProfileLoading, setIsResidentProfileLoading] = React.useState(Boolean(account.personId))
   const [residentProfileError, setResidentProfileError] = React.useState<string | null>(null)
   const [isResidentProfileSaving, setIsResidentProfileSaving] = React.useState(false)
@@ -39,7 +41,7 @@ const ResidentSettings: React.FC<Omit<SettingsSectionsProps, 'mode'>> = ({ resid
     personsApi.getById(account.personId).then((resident) => {
       if (!active) return
       setResidentProfile(resident)
-      setResidentProfileForm({ firstName: resident.firstName, lastName: resident.lastName, email: resident.email ?? account.email })
+      setResidentProfileForm({ firstName: resident.firstName, lastName: resident.lastName, email: resident.email ?? account.email, phone: resident.phone ?? '' })
       setResidentProfileError(null)
     }).catch((error) => { if (active) setResidentProfileError(error instanceof Error ? error.message : t('settings.resident.profileLoadFailed')) }).finally(() => { if (active) setIsResidentProfileLoading(false) })
     return () => { active = false }
@@ -51,9 +53,9 @@ const ResidentSettings: React.FC<Omit<SettingsSectionsProps, 'mode'>> = ({ resid
     if (!residentProfile || !canSaveResidentProfile) return
     setIsResidentProfileSaving(true); setResidentProfileError(null)
     try {
-      const nextProfile = await personsApi.updateProfile(residentProfile.id, { firstName: residentProfileForm.firstName.trim(), lastName: residentProfileForm.lastName.trim(), email: residentProfileForm.email.trim() })
+      const nextProfile = await personsApi.updateProfile(residentProfile.id, { firstName: residentProfileForm.firstName.trim(), lastName: residentProfileForm.lastName.trim(), email: residentProfileForm.email.trim(), phone: residentProfileForm.phone })
       setResidentProfile(nextProfile)
-      setResidentProfileForm({ firstName: nextProfile.firstName, lastName: nextProfile.lastName, email: nextProfile.email ?? residentProfileForm.email.trim() })
+      setResidentProfileForm({ firstName: nextProfile.firstName, lastName: nextProfile.lastName, email: nextProfile.email ?? residentProfileForm.email.trim(), phone: nextProfile.phone ?? '' })
       await refreshAccounts()
     } catch (error) { setResidentProfileError(error instanceof Error ? error.message : t('settings.resident.profileSaveFailed')) }
     finally { setIsResidentProfileSaving(false) }
@@ -72,7 +74,9 @@ const ResidentSettings: React.FC<Omit<SettingsSectionsProps, 'mode'>> = ({ resid
           {residentProfileError && <Alert severity="error">{residentProfileError}</Alert>}
           <TextField label={t('persons.fields.firstName')} value={residentProfileForm.firstName} onChange={(event) => setResidentProfileForm((value) => ({ ...value, firstName: event.target.value }))} />
           <TextField label={t('persons.fields.lastName')} value={residentProfileForm.lastName} onChange={(event) => setResidentProfileForm((value) => ({ ...value, lastName: event.target.value }))} />
-          <TextField error={Boolean(residentProfileForm.email.trim()) && !hasValidResidentProfileEmail} helperText={Boolean(residentProfileForm.email.trim()) && !hasValidResidentProfileEmail ? t('persons.errors.invalidEmail') : undefined} label={t('settings.fields.email')} type="email" value={residentProfileForm.email} onChange={(event) => setResidentProfileForm((value) => ({ ...value, email: event.target.value }))} />
+          <TextField label={t('onboarding.phone')} type="tel" value={residentProfileForm.phone} slotProps={{ htmlInput: { maxLength: 50 } }} onChange={event => setResidentProfileForm(value => ({ ...value, phone: event.target.value }))} />
+          <TextField label={t('settings.fields.email')} type="email" value={residentProfileForm.email} slotProps={{ input: { readOnly: true } }} helperText={t('accountSecurity.emailHelp')} />
+          <Button component={Link} to="/account/security">{t('accountSecurity.changeEmail')}</Button>
         </>}
       <FormControl size="small"><InputLabel>{t('settings.fields.language')}</InputLabel><Select label={t('settings.fields.language')} defaultValue="en"><MenuItem value="en">EN</MenuItem><MenuItem value="ro">RO</MenuItem></Select></FormControl>
     </Paper>

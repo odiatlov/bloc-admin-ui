@@ -52,6 +52,7 @@ export type SuperAdminBlockApartmentFiltersResponse = {
 }
 
 export type CreateSuperAdminAdminAccountRequest = {
+  locale?: 'en' | 'ro'
   ownerName: string
   ownerEmail: string
   blockId?: string | null

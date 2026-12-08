@@ -1,6 +1,6 @@
 import React from 'react'
 import { Alert, Box, Button, CircularProgress, Paper, TextField, Typography } from '@mui/material'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { RoleContext } from '../../contexts/RoleContext'
 import { ApiError } from '../../services/apiClient'
@@ -43,6 +43,7 @@ const Login: React.FC = () => {
           <TextField label={t('persons.fields.email')} type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required fullWidth disabled={pending} slotProps={{ htmlInput: { maxLength: 320 } }} />
           <TextField label={t('auth.login.password')} type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required fullWidth disabled={pending} slotProps={{ htmlInput: { maxLength: 128 } }} />
           <Button type="submit" variant="contained" size="large" disabled={pending}>{pending ? <CircularProgress size={22} color="inherit" aria-label={t('auth.login.submit')} /> : t('auth.login.submit')}</Button>
+          <Button component={Link} to="/forgot-password" disabled={pending}>{t('accountSecurity.forgotPassword')}</Button>
         </>}
     </Paper>
   </Box>

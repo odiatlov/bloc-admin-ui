@@ -8,6 +8,8 @@ export const personsApi = {
     apiPost<CreatePersonRequest, PersonResponse>('/persons', request),
   update: (id: string, request: UpdatePersonRequest) =>
     apiPatch<UpdatePersonRequest, PersonResponse>(`/persons/${id}`, request),
+  updateAssignments: (id: string, request: Pick<UpdatePersonRequest, 'clearBlockAssignments' | 'expectedApartmentIds' | 'expectedBlockIds' | 'censorBlockIds' | 'expectedCensorBlockIds'>) =>
+    apiPatch<typeof request, PersonResponse>(`/persons/${id}/assignments`, request),
   updateProfile: (id: string, request: UpdatePersonProfileRequest) =>
     apiPatch<UpdatePersonProfileRequest, PersonResponse>(`/persons/${id}/profile`, request),
   delete: (id: string) => apiDelete<string>(`/persons/${id}`),

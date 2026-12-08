@@ -10,6 +10,8 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import VisibilityIcon from '@mui/icons-material/Visibility'
 import PersonIcon from '@mui/icons-material/Person'
+import AlternateEmailIcon from '@mui/icons-material/AlternateEmail'
+import UserActivationInvitations from '../../components/UserActivationInvitations'
 import FilterAltOffIcon from '@mui/icons-material/FilterAltOff'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import { useTranslation } from 'react-i18next'
@@ -37,6 +39,7 @@ const SuperAdminUsers = () => {
   const users = useSuperAdminUsers()
   const { account, role, token, refreshAccounts } = React.useContext(RoleContext)
   const [deletionTarget, setDeletionTarget] = React.useState<{ userId: string; userOnly: boolean } | null>(null)
+  const [activationTarget, setActivationTarget] = React.useState<SuperAdminUserResponse | null>(null)
   const { page } = users
   const [report, setReport] = React.useState<{ user: SuperAdminUserResponse; tab: number } | null>(null)
   const label = (key: string) => t(`superAdmin.users.${key}`)
@@ -65,6 +68,7 @@ const SuperAdminUsers = () => {
     { key: 'createdAt', label: label('columns.createdAt'), render: (user) => date(user.createdAt) },
     { key: 'actions', label: label('columns.actions'), actions: (user) => [
       { id: 'report', label: label('viewReport'), icon: <VisibilityIcon />, priority: 2, onClick: () => setReport({ user, tab: 0 }) },
+      { id: 'activation', label: t('onboarding.invitations'), icon: <AlternateEmailIcon />, visible: role === 'SuperAdmin' && user.adminAccounts.length > 0 && Boolean(user.personId), onClick: () => setActivationTarget(user) },
       { id: 'resident', label: label('viewResident'), icon: <PersonIcon />, visible: Boolean(user.personId), onClick: () => setReport({ user, tab: 1 }) },
       { id: 'delete-managed-data', label: t('adminUserDeletion.action'), icon: <DeleteForeverIcon />, color: 'error',
         visible: role === 'SuperAdmin' && user.adminAccounts.length > 0, onClick: () => setDeletionTarget({ userId: user.userId, userOnly: false }) },
@@ -108,6 +112,10 @@ const SuperAdminUsers = () => {
       userId={deletionTarget.userId} userOnly={deletionTarget.userOnly} actorKey={account.id} onClose={() => setDeletionTarget(null)}
       onCommitted={() => { setReport(null); users.page.setPage(1); users.refresh(); void refreshAccounts() }} />}
     <PageHeader title={label('title')} />
+    <AppDialog open={Boolean(activationTarget)} title={t('onboarding.invitations')} cancelLabel={t('common.close')} confirmLabel={t('common.close')}
+      hideCancelButton maxWidth="md" onCancel={() => setActivationTarget(null)} onConfirm={() => setActivationTarget(null)}>
+      {activationTarget && <UserActivationInvitations key={activationTarget.userId} userId={activationTarget.userId} email={activationTarget.email} />}
+    </AppDialog>
     <Box sx={{ mb: 2 }}><FilterBar selectWidth={180} actions={<Button variant="contained" color="primary" startIcon={<FilterAltOffIcon />} disabled={!users.hasFilters} onClick={users.clearFilters}>{t('common.clearFilters')}</Button>}>
       <SearchField size="small" label={label('filters.search')} value={users.search} disabled={disabled}
         onChange={(event) => users.setSearch(event.target.value)} onClear={() => users.setSearch('')} />

@@ -17,6 +17,8 @@ import Typography from '@mui/material/Typography'
 import DeleteIcon from '@mui/icons-material/Delete'
 import EditIcon from '@mui/icons-material/Edit'
 import PersonAddIcon from '@mui/icons-material/PersonAdd'
+import MailOutlineIcon from '@mui/icons-material/AlternateEmail'
+import AccountInvitationsPanel from '../../../../../components/auth/AccountInvitationsPanel'
 import { useTranslation } from 'react-i18next'
 import ActionBar from '../../../../../components/shared/ActionBar'
 import AppDialog from '../../../../../components/shared/AppDialog'
@@ -82,6 +84,8 @@ const ApiPersonsOverview: React.FC = () => {
   const [isLoading, setIsLoading] = React.useState(true)
   const [dialogMode, setDialogMode] = React.useState<'create' | 'edit' | null>(null)
   const [editingPerson, setEditingPerson] = React.useState<PersonResponse | null>(null)
+  const profileLocked = Boolean(editingPerson && !editingPerson.canEditProfile)
+  const [invitationPerson, setInvitationPerson] = React.useState<PersonResponse | null>(null)
   const [removingPersons, setRemovingPersons] = React.useState<PersonResponse[]>([])
   const [isDeletingAll, setIsDeletingAll] = React.useState(false)
   const [isSaving, setIsSaving] = React.useState(false)
@@ -210,7 +214,11 @@ const ApiPersonsOverview: React.FC = () => {
 
     try {
       if (editingPerson) {
-        await personsApi.update(editingPerson.id, request)
+        if (profileLocked) await personsApi.updateAssignments(editingPerson.id, {
+          clearBlockAssignments: request.clearBlockAssignments, expectedApartmentIds: request.expectedApartmentIds,
+          expectedBlockIds: request.expectedBlockIds, censorBlockIds: request.censorBlockIds, expectedCensorBlockIds: request.expectedCensorBlockIds,
+        })
+        else await personsApi.update(editingPerson.id, request)
       } else {
         const createdResident = await personsApi.create(request)
         if (createdResident.wasExistingIdentity) {
@@ -308,6 +316,7 @@ const ApiPersonsOverview: React.FC = () => {
       cardRole: 'actions',
       actions: (resident) => [
         { id: 'edit', label: t('persons.actions.editPerson'), icon: <EditIcon />, onClick: () => openEditDialog(resident), disabled: !canManage || isRemovingPerson, priority: 2 },
+        { id: 'invitations', label: t('onboarding.invitations'), icon: <MailOutlineIcon />, onClick: () => setInvitationPerson(resident), visible: canManage, disabled: isRemovingPerson, priority: 0 },
         { id: 'delete', label: t('persons.actions.removePerson'), icon: <DeleteIcon />, onClick: () => { setMutationError(null); setIsDeletingAll(false); setRemovingPersons([resident]) }, disabled: !canManage || isRemovingPerson, color: 'error', priority: 1 },
       ],
     },
@@ -322,6 +331,10 @@ const ApiPersonsOverview: React.FC = () => {
 
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
+      <AppDialog open={Boolean(invitationPerson)} title={t('onboarding.invitations')} cancelLabel={t('common.close')} confirmLabel={t('common.close')}
+        hideCancelButton onCancel={() => setInvitationPerson(null)} onConfirm={() => setInvitationPerson(null)} maxWidth="md">
+        {invitationPerson && <AccountInvitationsPanel key={invitationPerson.id} personId={invitationPerson.id} email={invitationPerson.email} blocks={databaseBlocks.blocks} />}
+      </AppDialog>
       <ActionBar
         title={(
           <>
@@ -422,6 +435,7 @@ const ApiPersonsOverview: React.FC = () => {
         title={dialogMode === 'edit' ? t('persons.actions.editPerson') : t('persons.actions.addPerson')}
       >
         {mutationError && <Alert severity="error" sx={{ gridColumn: '1 / -1' }}>{mutationError}</Alert>}
+        {profileLocked && <Alert severity="info" sx={{ gridColumn: '1 / -1' }}>{t('onboarding.profileLocked')}</Alert>}
         {dialogMode === 'create' && <Alert severity="info" sx={{ gridColumn: '1 / -1' }}>{t('persons.assignments.createWithoutHousing')}</Alert>}
         <TextField
           autoFocus
@@ -429,6 +443,7 @@ const ApiPersonsOverview: React.FC = () => {
           required
           size="small"
           label={t('persons.fields.firstName')}
+          disabled={profileLocked}
           value={form.firstName}
           onChange={(event) => setForm((value) => ({ ...value, firstName: event.target.value }))}
         />
@@ -437,6 +452,7 @@ const ApiPersonsOverview: React.FC = () => {
           required
           size="small"
           label={t('persons.fields.lastName')}
+          disabled={profileLocked}
           value={form.lastName}
           onChange={(event) => setForm((value) => ({ ...value, lastName: event.target.value }))}
         />
@@ -452,10 +468,11 @@ const ApiPersonsOverview: React.FC = () => {
           fullWidth
           size="small"
           label={t('persons.fields.phoneOptional')}
+          disabled={profileLocked}
           value={form.phone}
           onChange={(event) => setForm((value) => ({ ...value, phone: event.target.value }))}
         />
-        <FormControl fullWidth size="small">
+        <FormControl fullWidth size="small" disabled={profileLocked}>
           <InputLabel>{t('persons.fields.status')}</InputLabel>
           <Select
             label={t('persons.fields.status')}
@@ -502,7 +519,7 @@ const ApiPersonsOverview: React.FC = () => {
             sx={{ gridColumn: '1 / -1' }}
             label={t('persons.fields.email')}
             type="email"
-            disabled={Boolean(editingPerson?.hasRegisteredAccount)}
+            disabled={profileLocked || Boolean(editingPerson?.hasRegisteredAccount)}
             value={form.email}
             error={Boolean(form.email.trim()) && !hasValidInviteEmail}
             helperText={editingPerson?.hasRegisteredAccount ? t('persons.assignments.registeredEmailLocked') : Boolean(form.email.trim()) && !hasValidInviteEmail ? t('persons.errors.invalidEmail') : undefined}
@@ -514,7 +531,7 @@ const ApiPersonsOverview: React.FC = () => {
           control={(
             <Checkbox
               checked={form.invitePerson}
-              disabled={Boolean(editingPerson?.hasRegisteredAccount)}
+              disabled={profileLocked || Boolean(editingPerson?.hasRegisteredAccount)}
               onChange={(event) => setForm((value) => ({ ...value, invitePerson: event.target.checked, email: event.target.checked ? value.email : '' }))}
             />
           )}
