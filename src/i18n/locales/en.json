@@ -20,6 +20,16 @@
     "emailHelp": "Your login email changes only after confirmation through Account security."
   },
   "onboarding": {
+    "confirmNewEmailTitle": "Send to the new email address?",
+    "confirmNewEmailBody": "Change the unconfirmed administrator email from {{oldEmail}} to {{newEmail}} and send the invitation there? Previous links will stop working. The account remains unconfirmed until the invitation is accepted.",
+    "confirmAndSend": "Confirm and send",
+    "emailUnavailable": "This email is already used by another account or reserved. Choose another address.",
+    "confirmedEmailLocked": "This account already has a verified email. Its holder must change it through account security.",
+    "emailConfirmation": "Email confirmation",
+    "emailConfirmed": "Confirmed",
+    "emailUnconfirmed": "Unconfirmed",
+    "emailConfirmedHelp": "This email address has been verified. Sign-in also requires a password and an eligible account.",
+    "emailUnconfirmedHelp": "This account cannot sign in until its email is confirmed. Administrative status and assignments are managed separately.",
     "revokedNotice": "The invitation has been revoked. Its link can no longer be used.",
     "confirmationExplanation": "Confirm this email address for your existing account. Your current password will be preserved.",
     "accountActivation": "Complete setup or email verification for your selected account.",
@@ -943,7 +953,7 @@
     "assignments": {
       "title": "Apartment assignments",
       "createWithoutHousing": "Add a person without a block or apartment. You can later assign an apartment from Apartments or appoint them as an external censor from their editor.",
-      "registeredEmailLocked": "People with an account change their email through their own profile.",
+      "registeredEmailLocked": "Confirmed or shared profiles are protected. The account holder changes their login email through account security.",
       "censorAssigned": "This resident is already the censor for {{block}}.",
       "empty": "No apartment assignments",
       "blocks": "Assigned blocks",

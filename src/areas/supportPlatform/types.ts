@@ -17,6 +17,7 @@ export type AdminInviteStatus = 'active' | 'invited' | 'suspended' | 'past_due' 
 export type PlatformAdminRow = {
   id: string
   ownerUserId?: string
+  emailConfirmed?: boolean
   name: string
   email: string
   assignedBlockId?: string

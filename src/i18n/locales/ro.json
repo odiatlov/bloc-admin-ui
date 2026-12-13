@@ -20,6 +20,16 @@
     "emailHelp": "Emailul de autentificare se schimbă doar după confirmare în Securitatea contului."
   },
   "onboarding": {
+    "confirmNewEmailTitle": "Trimiți la noua adresă de email?",
+    "confirmNewEmailBody": "Schimbi emailul neconfirmat al administratorului din {{oldEmail}} în {{newEmail}} și trimiți invitația acolo? Linkurile anterioare nu vor mai funcționa. Contul rămâne neconfirmat până la acceptarea invitației.",
+    "confirmAndSend": "Confirmă și trimite",
+    "emailUnavailable": "Acest email este folosit de alt cont sau este rezervat. Alege altă adresă.",
+    "confirmedEmailLocked": "Acest cont are deja un email verificat. Titularul trebuie să îl schimbe din securitatea contului.",
+    "emailConfirmation": "Confirmare email",
+    "emailConfirmed": "Confirmat",
+    "emailUnconfirmed": "Neconfirmat",
+    "emailConfirmedHelp": "Adresa de email a fost verificată. Autentificarea necesită și o parolă și un cont eligibil.",
+    "emailUnconfirmedHelp": "Acest cont nu se poate autentifica până la confirmarea emailului. Starea administrativă și atribuirile se gestionează separat.",
     "revokedNotice": "Invitația a fost revocată. Linkul ei nu mai poate fi folosit.",
     "confirmationExplanation": "Confirmă această adresă de email pentru contul existent. Parola actuală va fi păstrată.",
     "accountActivation": "Finalizează configurarea sau verificarea emailului pentru contul selectat.",
@@ -981,7 +991,7 @@
                       "assignments": {
                         "title": "Repartizări la apartamente",
                         "createWithoutHousing": "Adaugă o persoană fără bloc sau apartament. Ulterior îi poți atribui un apartament din Apartamente sau o poți desemna cenzor extern din editorul persoanei.",
-                        "registeredEmailLocked": "Persoanele cu cont își schimbă adresa de email din profilul propriu.",
+                        "registeredEmailLocked": "Profilurile confirmate sau partajate sunt protejate. Titularul schimbă emailul de autentificare din securitatea contului.",
                         "censorAssigned": "Acest locatar este deja cenzor pentru {{block}}.",
                         "empty": "Fără repartizări la apartamente",
                         "blocks": "Blocuri atribuite",

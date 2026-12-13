@@ -71,6 +71,7 @@ export type PersonResponse = {
   email: string | null
   userId: string | null
   hasRegisteredAccount: boolean
+  emailConfirmed?: boolean
   canEditProfile?: boolean
   canDeleteUnlinkedProfile: boolean
   roles: string[]

@@ -6,7 +6,7 @@ export const userActivationOperations = (userId: string): InvitationOperations =
   const path = `/super-admin/users/${userId}/activation-invitations`
   return {
     list: signal => apiGet<AccountInvitation[]>(path, signal),
-    send: request => apiPost(`${path}?locale=${request.locale === 'ro' ? 'ro' : 'en'}`, {}),
+    send: request => apiPost(path, { email: request.email, locale: request.locale === 'ro' ? 'ro' : 'en', confirmEmailChange: request.confirmEmailChange === true }),
     resend: id => apiPost(`${path}/${id}/resend`, {}),
     revoke: id => apiPost(`${path}/${id}/revoke`, {}),
   }

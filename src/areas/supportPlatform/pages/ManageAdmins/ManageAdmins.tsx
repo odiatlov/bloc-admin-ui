@@ -12,7 +12,8 @@ import Snackbar from '@mui/material/Snackbar'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
-import AlternateEmailIcon from '@mui/icons-material/AlternateEmail'
+import AccountInvitationIcon from '../../../../components/auth/AccountInvitationIcon'
+import EmailConfirmationChip from '../../../../components/auth/EmailConfirmationChip'
 import UserActivationInvitations from '../../components/UserActivationInvitations'
 import { useTranslation } from 'react-i18next'
 import AppDialog from '../../../../components/shared/AppDialog'
@@ -47,6 +48,7 @@ const normalizeStatus = (status: string): AdminInviteStatus => {
 const mapAdminAccount = (adminAccount: SuperAdminAdminAccountResponse): PlatformAdminRow => ({
   id: adminAccount.adminAccountId,
   ownerUserId: adminAccount.ownerUserId,
+  emailConfirmed: adminAccount.ownerEmailConfirmed === true,
   name: adminAccount.ownerName,
   email: adminAccount.ownerEmail,
   assignedBlockName: adminAccount.assignedBlocks.length > 0 ? adminAccount.assignedBlocks.join(', ') : undefined,
@@ -152,6 +154,7 @@ const ManageAdmins: React.FC = () => {
   const columns: DataColumn<PlatformAdminRow>[] = [
     { key: 'name', label: t('superAdmin.manageAdmins.columns.name'), cardRole: 'primary', render: (admin) => admin.name },
     { key: 'email', label: t('superAdmin.manageAdmins.columns.email'), render: (admin) => admin.email },
+    { key: 'emailConfirmation', label: t('onboarding.emailConfirmation'), render: (admin) => <EmailConfirmationChip confirmed={admin.emailConfirmed === true} /> },
     { key: 'assignedBlock', label: t('superAdmin.manageAdmins.columns.assignedBlock'), render: (admin) => admin.assignedBlockName ?? tableEmptyValue },
     {
       key: 'status',
@@ -162,7 +165,7 @@ const ManageAdmins: React.FC = () => {
     { key: 'createdAt', label: t('superAdmin.manageAdmins.columns.createdAt'), render: (admin) => admin.createdAt },
     { key: 'lastInviteSentAt', label: t('superAdmin.manageAdmins.columns.lastInviteSentAt'), render: (admin) => admin.lastInviteSentAt ?? tableEmptyValue },
     { key: 'actions', label: t('common.actions'), cardRole: 'actions', actions: admin => [
-      { id: 'activation', label: t('onboarding.invitations'), icon: <AlternateEmailIcon />, visible: Boolean(admin.ownerUserId), onClick: () => setActivationTarget(admin) },
+      { id: 'activation', label: t('onboarding.invitations'), icon: <AccountInvitationIcon />, visible: Boolean(admin.ownerUserId), onClick: () => setActivationTarget(admin) },
     ] },
   ]
 
@@ -170,7 +173,9 @@ const ManageAdmins: React.FC = () => {
     <Box>
       <AppDialog open={Boolean(activationTarget)} title={t('onboarding.invitations')} cancelLabel={t('common.close')} confirmLabel={t('common.close')}
         hideCancelButton maxWidth="md" onCancel={() => setActivationTarget(null)} onConfirm={() => setActivationTarget(null)}>
-        {activationTarget?.ownerUserId && <UserActivationInvitations key={activationTarget.ownerUserId} userId={activationTarget.ownerUserId} email={activationTarget.email} />}
+        {activationTarget?.ownerUserId && <UserActivationInvitations key={activationTarget.ownerUserId} userId={activationTarget.ownerUserId}
+          email={activationTarget.email} emailConfirmed={activationTarget.emailConfirmed}
+          onSent={(email) => { setActivationTarget(current => current ? { ...current, email } : current); void loadAdmins() }} />}
       </AppDialog>
       <PageHeader
         title={t('superAdmin.manageAdmins.title')}

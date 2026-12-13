@@ -51,6 +51,27 @@ beforeEach(() => {
 })
 
 describe('Persons and external censor appointments', () => {
+  it('allows correcting the invitation email on an editable unconfirmed person with an existing User', async () => {
+    const user = userEvent.setup()
+    vi.mocked(personsApi.getAll).mockResolvedValue([{ ...person, userId: 'legacy-user', hasRegisteredAccount: true,
+      canEditProfile: true, emailConfirmed: false, email: 'wrong@example.test' }])
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Edit person' }))
+    const email = screen.getByRole('textbox', { name: /^Email/ })
+    expect(email).toBeEnabled()
+    await user.clear(email); await user.type(email, 'correct@example.test')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(personsApi.update).toHaveBeenCalledWith(person.id,
+      expect.objectContaining({ email: 'correct@example.test', invitePerson: true })))
+  })
+
+  it('keeps the email locked when the API protects a confirmed or shared person', async () => {
+    vi.mocked(personsApi.getAll).mockResolvedValue([{ ...person, userId: 'confirmed-user', hasRegisteredAccount: true,
+      canEditProfile: false, emailConfirmed: true, email: 'owner@example.test' }])
+    renderPage()
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Edit person' }))
+    expect(screen.getByRole('textbox', { name: /^Email/ })).toBeDisabled()
+  })
   it('does not label an unassigned person as a resident', async () => {
     renderPage()
     // The responsive view keeps both table and cards mounted; text is not globally unique.

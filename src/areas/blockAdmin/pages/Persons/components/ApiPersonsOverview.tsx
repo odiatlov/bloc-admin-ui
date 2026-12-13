@@ -17,7 +17,8 @@ import Typography from '@mui/material/Typography'
 import DeleteIcon from '@mui/icons-material/Delete'
 import EditIcon from '@mui/icons-material/Edit'
 import PersonAddIcon from '@mui/icons-material/PersonAdd'
-import MailOutlineIcon from '@mui/icons-material/AlternateEmail'
+import AccountInvitationIcon from '../../../../../components/auth/AccountInvitationIcon'
+import EmailConfirmationChip from '../../../../../components/auth/EmailConfirmationChip'
 import AccountInvitationsPanel from '../../../../../components/auth/AccountInvitationsPanel'
 import { useTranslation } from 'react-i18next'
 import ActionBar from '../../../../../components/shared/ActionBar'
@@ -183,7 +184,7 @@ const ApiPersonsOverview: React.FC = () => {
     setForm({
       firstName: resident.firstName,
       lastName: resident.lastName,
-      invitePerson: resident.hasRegisteredAccount,
+      invitePerson: resident.hasRegisteredAccount || Boolean(resident.email),
       email: resident.email ?? '',
       phone: resident.phone ?? '',
       status: resident.status,
@@ -304,10 +305,8 @@ const ApiPersonsOverview: React.FC = () => {
       label: t('persons.fields.registeredAccount'),
       cardRole: 'status',
       render: (resident) => (
-        <StatusChip
-          status={resident.hasRegisteredAccount ? 'active' : 'unregistered'}
-          label={resident.hasRegisteredAccount ? t('persons.account.registered') : t('persons.account.unregistered')}
-        />
+        resident.hasRegisteredAccount || resident.email ? <EmailConfirmationChip confirmed={resident.emailConfirmed === true} />
+          : <StatusChip status="unregistered" label={t('persons.account.unregistered')} />
       ),
     },
     {
@@ -316,7 +315,7 @@ const ApiPersonsOverview: React.FC = () => {
       cardRole: 'actions',
       actions: (resident) => [
         { id: 'edit', label: t('persons.actions.editPerson'), icon: <EditIcon />, onClick: () => openEditDialog(resident), disabled: !canManage || isRemovingPerson, priority: 2 },
-        { id: 'invitations', label: t('onboarding.invitations'), icon: <MailOutlineIcon />, onClick: () => setInvitationPerson(resident), visible: canManage, disabled: isRemovingPerson, priority: 0 },
+        { id: 'invitations', label: t('onboarding.invitations'), icon: <AccountInvitationIcon />, onClick: () => setInvitationPerson(resident), visible: canManage, disabled: isRemovingPerson, priority: 0 },
         { id: 'delete', label: t('persons.actions.removePerson'), icon: <DeleteIcon />, onClick: () => { setMutationError(null); setIsDeletingAll(false); setRemovingPersons([resident]) }, disabled: !canManage || isRemovingPerson, color: 'error', priority: 1 },
       ],
     },
@@ -519,10 +518,10 @@ const ApiPersonsOverview: React.FC = () => {
             sx={{ gridColumn: '1 / -1' }}
             label={t('persons.fields.email')}
             type="email"
-            disabled={profileLocked || Boolean(editingPerson?.hasRegisteredAccount)}
+            disabled={profileLocked}
             value={form.email}
             error={Boolean(form.email.trim()) && !hasValidInviteEmail}
-            helperText={editingPerson?.hasRegisteredAccount ? t('persons.assignments.registeredEmailLocked') : Boolean(form.email.trim()) && !hasValidInviteEmail ? t('persons.errors.invalidEmail') : undefined}
+            helperText={profileLocked ? t('persons.assignments.registeredEmailLocked') : Boolean(form.email.trim()) && !hasValidInviteEmail ? t('persons.errors.invalidEmail') : undefined}
             onChange={(event) => setForm((value) => ({ ...value, email: event.target.value }))}
           />
         )}
@@ -531,7 +530,7 @@ const ApiPersonsOverview: React.FC = () => {
           control={(
             <Checkbox
               checked={form.invitePerson}
-              disabled={profileLocked || Boolean(editingPerson?.hasRegisteredAccount)}
+              disabled={profileLocked}
               onChange={(event) => setForm((value) => ({ ...value, invitePerson: event.target.checked, email: event.target.checked ? value.email : '' }))}
             />
           )}
