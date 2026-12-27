@@ -1,4 +1,5 @@
 import { apiGet, apiPost } from './apiClient'
+import type { AccountLanguage } from '../i18n/accountLanguage'
 const withPlatformDeletionSession = <T,>(request: (options: { trustedSession: boolean; headers?: Record<string, string> }) => Promise<T>) => request({ trustedSession: true })
 import type { BlockOverviewDto, BlockSetupRequest, BlockSetupResponse, CreateBlockRequest } from '../types/block'
 import type { PersonResponse } from '../types/management'
@@ -53,7 +54,7 @@ export type SuperAdminBlockApartmentFiltersResponse = {
 }
 
 export type CreateSuperAdminAdminAccountRequest = {
-  locale?: 'en' | 'ro'
+  locale?: AccountLanguage
   ownerName: string
   ownerEmail: string
   blockId?: string | null
@@ -124,6 +125,7 @@ export const superAdminApi = {
 
 export type UserBlockAssociation = { blockId: string; blockName: string }
 export type SuperAdminPersonCreateRequest = {
+  invitationLocale?: AccountLanguage
   requestId: string; existingPersonId?: string
   firstName: string; lastName: string; phone?: string; email?: string; invitePerson: boolean
 }

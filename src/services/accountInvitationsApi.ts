@@ -1,12 +1,15 @@
 import { apiGet, apiPost } from './apiClient'
+import type { AccountLanguage } from '../i18n/accountLanguage'
 
 export type InvitationStatus = 'Queued' | 'Sent' | 'Failed' | 'SettingUp' | 'Accepted' | 'Expired' | 'Revoked' | 'Replaced'
 export type AccountInvitation = {
+  locale?: AccountLanguage
   id: string; status: InvitationStatus; createdAt: string; expiresAt: string; setupStartedAt: string | null
   sentAt: string | null; nextRetryAt: string | null; resendAvailableAt: string; canResend: boolean
 }
 export type InvitationSecret = { invitationId: string; code: string }
 export type InvitationInspection = {
+  locale?: AccountLanguage
   purpose: 'ActivateAccount' | 'AcceptRelationship' | 'ConfirmEmail'; email: string; administrator: string
   building: string | null; expiresAt: string; requiresSignIn: boolean; isTargetSession: boolean
   firstName: string; lastName: string; phone: string | null; apartments: string[]
@@ -17,9 +20,9 @@ export type AcceptInvitation = InvitationSecret & {
 }
 export const accountInvitationsApi = {
   list: (personId: string, signal?: AbortSignal) => apiGet<AccountInvitation[]>(`/persons/${personId}/account-invitations`, signal),
-  send: (personId: string, request: { email: string; locale: string; blockId?: string }) =>
+  send: (personId: string, request: { email: string; locale: AccountLanguage; blockId?: string }) =>
     apiPost<typeof request, AccountInvitation>(`/persons/${personId}/account-invitations`, request),
-  resend: (personId: string, id: string) => apiPost<object, AccountInvitation>(`/persons/${personId}/account-invitations/${id}/resend`, {}),
+  resend: (personId: string, id: string, locale?: AccountLanguage) => apiPost<object, AccountInvitation>(`/persons/${personId}/account-invitations/${id}/resend`, { locale }),
   revoke: (personId: string, id: string) => apiPost<object, boolean>(`/persons/${personId}/account-invitations/${id}/revoke`, {}),
   inspect: (secret: InvitationSecret, signal?: AbortSignal) => apiPost<InvitationSecret, InvitationInspection>('/auth/invitations/inspect', secret, { signal }),
   start: (secret: InvitationSecret) => apiPost<InvitationSecret, boolean>('/auth/invitations/start', secret),

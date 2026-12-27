@@ -3,6 +3,8 @@ import { Alert, Autocomplete, Box, Button, Checkbox, CircularProgress, FormContr
 import EditIcon from '@mui/icons-material/Edit'
 import { useTranslation } from 'react-i18next'
 import AppDialog from '../../../../../components/shared/AppDialog'
+import AccountLanguageSelect from '../../../../../components/auth/AccountLanguageSelect'
+import { accountLanguage, type AccountLanguage } from '../../../../../i18n/accountLanguage'
 import ConfirmationDialog from '../../../../../components/shared/ConfirmationDialog'
 import IconButtonTooltip from '../../../../../components/shared/IconButtonTooltip'
 import LoadErrorState from '../../../../../components/shared/LoadErrorState'
@@ -13,7 +15,9 @@ import { financeReviewError } from '../../../../../services/financeReviewErrors'
 import type { BlockCensor, CensorCandidate, SaveBlockCensor } from '../../../../../types/financeReview'
 
 const CensorEditor = ({ blockId }: { blockId: string }) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const [invitationLanguage, setInvitationLanguage] = React.useState<AccountLanguage>()
+  const locale = invitationLanguage ?? accountLanguage(i18n.language)
   const { refreshAccounts } = React.useContext(RoleContext)
   const active = useFinanceActionScope()
   const [retry, setRetry] = React.useState(0)
@@ -58,6 +62,7 @@ const CensorEditor = ({ blockId }: { blockId: string }) => {
     return () => { abort.abort(); window.clearTimeout(timer) }
   }, [blockId, candidateRetry, mode, open, page, query, searchKey])
   const start = () => {
+    setInvitationLanguage(undefined)
     setCurrent(undefined); setLoadError(false); setRetry(x => x + 1)
     setMode('External'); setFirstName(''); setLastName(''); setPhone(''); setEmail(''); setCandidate(null)
     setQuery(''); setPage(1); setOptions(undefined); setCandidateLoading(false); setCandidateError(false); setConfirmed(false); setError(''); setOpen(true)
@@ -67,6 +72,7 @@ const CensorEditor = ({ blockId }: { blockId: string }) => {
     busy.current = true; setSaving(true); setError('')
     const request: SaveBlockCensor = { mode: remove ? 'Remove' : mode, expectedAssignmentId: current.assignmentId,
       confirmReplacement: remove || confirmed, personId: candidate?.personId, email: email.trim(),
+      invitationLocale: !remove && needsAccount ? locale : undefined,
       ...(mode === 'External' && !remove ? { externalPerson: { firstName: firstName.trim(), lastName: lastName.trim(),
         email: email.trim(), phone: phone.trim() || null, status: 'active' as const, invitePerson: true as const } } : {}) }
     try {
@@ -122,6 +128,7 @@ const CensorEditor = ({ blockId }: { blockId: string }) => {
       </>}
       {needsAccount && <TextField required fullWidth size="small" type="email" disabled={saving} label={t('persons.fields.email')}
         value={email} onChange={e => setEmail(e.target.value)} helperText={t('financeReview.settings.accountHelp')} />}
+      {needsAccount && <AccountLanguageSelect value={locale} onChange={setInvitationLanguage} disabled={saving} />}
       {current?.assignmentId && <>
         <Alert severity="warning">{t('financeReview.settings.replacing', { current: current.fullName ?? '—', next: mode === 'Resident' ? candidate?.fullName ?? '—' : `${firstName} ${lastName}`.trim() || '—' })}</Alert>
         <FormControlLabel control={<Checkbox checked={confirmed} disabled={saving} onChange={e => setConfirmed(e.target.checked)} />} label={t('financeReview.settings.confirmReplace')} />

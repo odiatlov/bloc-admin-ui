@@ -1,4 +1,5 @@
 import type { ApartmentWaterConfigurationZone } from './waterReadings'
+import type { AccountLanguage } from '../i18n/accountLanguage'
 
 export type BlockOverviewDto = {
   id: string
@@ -56,6 +57,7 @@ export type SetupApartment = {
 }
 
 export type SetupPerson = {
+  invitationLocale?: AccountLanguage
   personId: string | null
   firstName: string
   lastName: string
@@ -75,7 +77,7 @@ export type BlockSetupRequest = {
 
 export type BlockSetupResponse = {
   block: BlockOverviewDto
-  invitations: { personId: string; email: string; succeeded: boolean }[]
+  invitations: { personId: string; email: string; succeeded: boolean; locale?: AccountLanguage }[]
 }
 
 export type AssignBlockCensorRequest = {

@@ -3,6 +3,8 @@ import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { RoleContext } from '../../contexts/RoleContext'
+import { PublicAccountLinkContext } from '../../contexts/PublicAccountLinkContext'
+import type { InvitationSecret } from '../../services/accountInvitationsApi'
 import { ApiError, renewCsrf, resetSessionRequests } from '../../services/apiClient'
 import { accountSecurityApi, type AccountSecurityInspection } from '../../services/accountSecurityApi'
 import { invitationDate } from '../../services/accountInvitationsApi'
@@ -11,19 +13,20 @@ import LoadErrorState from '../../components/shared/LoadErrorState'
 
 type Props = { mode: 'manage' | 'recovery' | 'confirm' }
 export default function AccountSecurity({ mode }: Props) {
+  const link = React.useContext(PublicAccountLinkContext)
+  return <AccountSecurityFlow key={`${mode}:${link.scope}`} mode={mode} initialSecret={link.secret} initiallyComplete={link.completed} completeLink={link.complete} />
+}
+function AccountSecurityFlow({ mode, initialSecret, initiallyComplete, completeLink }: Props & { initialSecret: InvitationSecret; initiallyComplete: boolean; completeLink: () => void }) {
   const { t, i18n } = useTranslation()
   const session = React.useContext(RoleContext)
-  const [secret, setSecret] = React.useState(() => {
-    const values = new URLSearchParams(window.location.hash.slice(1))
-    return { invitationId: values.get('invitationId') ?? '', code: values.get('code') ?? '' }
-  })
+  const [secret, setSecret] = React.useState(initialSecret)
   const [info, setInfo] = React.useState<AccountSecurityInspection | null>(null)
   const [inspectedKey, setInspectedKey] = React.useState('')
   const [invalid, setInvalid] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [pending, setPending] = React.useState(false)
   const [notice, setNotice] = React.useState(false)
-  const [done, setDone] = React.useState(false)
+  const [done, setDone] = React.useState(initiallyComplete)
   const [retry, setRetry] = React.useState(0)
   const [email, setEmail] = React.useState('')
   const [currentPassword, setCurrentPassword] = React.useState('')
@@ -38,12 +41,12 @@ export default function AccountSecurity({ mode }: Props) {
   const missingSecret = !secret.invitationId || !secret.code
   const loading = mode === 'confirm' && !missingSecret && inspectedKey !== requestKey
   React.useEffect(() => {
-    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
     const meta = document.createElement('meta'); meta.name = 'referrer'; meta.content = 'no-referrer'; document.head.appendChild(meta)
     return () => { meta.remove() }
   }, [])
   React.useEffect(() => {
-    if (mode !== 'confirm' || done || missingSecret) return
+    if (mode !== 'confirm' || done || missingSecret || session.accountsLoading) return
     const controller = new AbortController()
     void accountSecurityApi.inspect(secret, controller.signal).then(result => {
       if (!controller.signal.aborted) { setInfo(result); setError(null); setInspectedKey(requestKey) }
@@ -54,7 +57,7 @@ export default function AccountSecurity({ mode }: Props) {
       setInspectedKey(requestKey)
     })
     return () => controller.abort()
-  }, [secret, mode, done, requestKey, missingSecret])
+  }, [secret, mode, done, requestKey, missingSecret, session.accountsLoading])
   const endSessions = async () => {
     // The mutation already revoked every ticket. Obtain anonymous CSRF before clearing the local session.
     resetSessionRequests()
@@ -81,7 +84,8 @@ export default function AccountSecurity({ mode }: Props) {
   let content: React.ReactNode
   if (done) content = <><Alert severity="success">{t('accountSecurity.complete')}</Alert><Button component={Link} to="/login" variant="contained">{t('onboarding.signIn')}</Button></>
   else if (loading || session.accountsLoading) content = <LoadingState label={t('auth.login.checking')} />
-  else if (invalid || mode === 'confirm' && missingSecret) content = <Alert severity="warning">{t('onboarding.invalid')}</Alert>
+  else if (mode === 'confirm' && missingSecret) content = <Alert severity="warning">{t('onboarding.missingLink')}</Alert>
+  else if (invalid) content = <Alert severity="warning">{t('onboarding.invalid')}</Alert>
   else if (mode === 'confirm') content = !info ? <LoadErrorState onRetry={() => setRetry(value => value + 1)} /> : <>
     <Typography>{info.email}</Typography>
     <Typography variant="body2">{t('onboarding.expires')}: {invitationDate(info.expiresAt, i18n.language)}</Typography>
@@ -89,7 +93,7 @@ export default function AccountSecurity({ mode }: Props) {
     <Box component="form" sx={{ display: 'grid', gap: 2 }} onSubmit={event => {
       event.preventDefault(); void execute(async () => {
         await accountSecurityApi.accept(secret, info.purpose === 'Recovery' ? password : undefined)
-        setDone(true); setSecret({ invitationId: '', code: '' }); await endSessions()
+        setDone(true); setSecret({ invitationId: '', code: '' }); completeLink(); await endSessions()
       })
     }}>
       {info.purpose === 'Recovery' && passwordFields}

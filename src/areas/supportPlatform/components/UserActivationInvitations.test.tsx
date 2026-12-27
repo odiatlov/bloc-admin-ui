@@ -47,6 +47,8 @@ describe('Administrator invitation email', () => {
     const input = screen.getByRole('textbox', { name: 'Email address' })
     expect(input).not.toHaveAttribute('readonly')
     await user.clear(input); await user.type(input, 'new@example.test')
+    await user.click(screen.getByRole('combobox', { name: 'Invitation language' }))
+    await user.click(screen.getByRole('option', { name: 'Română' }))
     await user.click(screen.getByRole('button', { name: 'Send invitation' }))
     let dialog = within(await screen.findByRole('dialog', { name: 'Send to the new email address?' }))
     expect(dialog.getByText(/old@example.test/)).toHaveTextContent('new@example.test')
@@ -58,7 +60,7 @@ describe('Administrator invitation email', () => {
     dialog = within(await screen.findByRole('dialog', { name: 'Send to the new email address?' }))
     await user.click(dialog.getByRole('button', { name: 'Confirm and send' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/super-admin/users/admin-user/activation-invitations',
-      { email: 'new@example.test', locale: 'en', confirmEmailChange: true }))
+      { email: 'new@example.test', locale: 'ro', confirmEmailChange: true }))
     expect(onSent).toHaveBeenCalledWith('new@example.test')
   })
 
@@ -68,6 +70,19 @@ describe('Administrator invitation email', () => {
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/super-admin/users/admin-user/activation-invitations',
       { email: 'old@example.test', locale: 'en', confirmEmailChange: false }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+  it('uses the chosen language for sending and resending without switching the operator interface', async () => {
+    vi.mocked(apiGet).mockResolvedValue([{ id: 'existing', status: 'Sent', locale: 'en', createdAt: '2026-12-13T10:00:00Z',
+      expiresAt: '2026-12-15T10:00:00Z', sentAt: '2026-12-13T10:01:00Z', canResend: true }])
+    const user = userEvent.setup()
+    renderWithProviders(<MemoryRouter><UserActivationInvitations userId="admin-user" email="old@example.test" /></MemoryRouter>)
+    await user.click(await screen.findByRole('combobox', { name: 'Invitation language' }))
+    await user.click(screen.getByRole('option', { name: 'Română' }))
+    await user.click(screen.getByRole('button', { name: 'Send invitation' }))
+    const path = '/super-admin/users/admin-user/activation-invitations'
+    expect(apiPost).toHaveBeenCalledWith(path, { email: 'old@example.test', locale: 'ro', confirmEmailChange: false })
+    await user.click(await screen.findByRole('button', { name: 'Resend invitation' }))
+    expect(apiPost).toHaveBeenCalledWith(path + '/existing/resend', { locale: 'ro' })
   })
 
   it('keeps a confirmed administrator email read-only', () => {

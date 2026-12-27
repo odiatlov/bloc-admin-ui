@@ -7,6 +7,7 @@ import './index.css'
 import './i18n'
 import AppRoutes from './app/routes/AppRoutes'
 import { RoleProvider } from './contexts/RoleContext'
+import PublicAccountLinkProvider from './contexts/PublicAccountLinkContext'
 import createThemeConfig from './theme/themeConfig'
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -21,9 +22,11 @@ const RootApp: React.FC = () => {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <BrowserRouter>
-        <RoleProvider>
-          <AppRoutes themeMode={mode} toggleTheme={toggleTheme} />
-        </RoleProvider>
+        <PublicAccountLinkProvider>
+          <RoleProvider>
+            <AppRoutes themeMode={mode} toggleTheme={toggleTheme} />
+          </RoleProvider>
+        </PublicAccountLinkProvider>
       </BrowserRouter>
     </ThemeProvider>
   )

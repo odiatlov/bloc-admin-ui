@@ -20,6 +20,8 @@ import PersonAddIcon from '@mui/icons-material/PersonAdd'
 import AccountInvitationIcon from '../../../../../components/auth/AccountInvitationIcon'
 import EmailConfirmationChip from '../../../../../components/auth/EmailConfirmationChip'
 import AccountInvitationsPanel from '../../../../../components/auth/AccountInvitationsPanel'
+import AccountLanguageSelect from '../../../../../components/auth/AccountLanguageSelect'
+import { accountLanguage, type AccountLanguage } from '../../../../../i18n/accountLanguage'
 import { useTranslation } from 'react-i18next'
 import ActionBar from '../../../../../components/shared/ActionBar'
 import AppDialog from '../../../../../components/shared/AppDialog'
@@ -43,6 +45,7 @@ type FormState = {
   firstName: string
   lastName: string
   invitePerson: boolean
+  invitationLocale?: AccountLanguage
   email: string
   phone: string
   status: PersonStatus
@@ -72,7 +75,7 @@ const getDisplayRoles = (person: PersonResponse) => Array.from(new Set([
 ])).filter(role => role === 'Admin' || role === 'Censor' || role === 'Resident')
 
 const ApiPersonsOverview: React.FC = () => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { role, refreshAccounts } = React.useContext(RoleContext)
   const canManage = role === 'Admin'
   const databaseBlocks = useBlocks({ filterSearch: false })
@@ -204,6 +207,7 @@ const ApiPersonsOverview: React.FC = () => {
       censorBlockIds: editingPerson ? censorBlockIds : undefined,
       expectedCensorBlockIds: editingPerson ? (editingPerson.blockRoles ?? []).filter(item => item.role === 'Censor' && allowedBlockIds.has(item.blockId)).map(item => item.blockId) : undefined,
       invitePerson: form.invitePerson,
+      invitationLocale: form.invitePerson ? form.invitationLocale ?? accountLanguage(i18n.language) : undefined,
       email: form.invitePerson ? form.email.trim() || null : null,
       phone: form.phone.trim() || null,
       userId: null,
@@ -525,6 +529,9 @@ const ApiPersonsOverview: React.FC = () => {
             onChange={(event) => setForm((value) => ({ ...value, email: event.target.value }))}
           />
         )}
+        {form.invitePerson && !profileLocked && <AccountLanguageSelect
+          value={form.invitationLocale ?? accountLanguage(i18n.language)} disabled={isSaving}
+          onChange={invitationLocale => setForm(value => ({ ...value, invitationLocale }))} />}
         <FormControlLabel
           sx={{ gridColumn: '1 / -1', m: 0 }}
           control={(

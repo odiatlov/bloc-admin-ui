@@ -1,4 +1,5 @@
 import type { ApartmentSetupStatus } from './apartment'
+import type { AccountLanguage } from '../i18n/accountLanguage'
 
 export type StaircaseResponse = {
   id: string
@@ -93,6 +94,7 @@ export type PersonBlockSummary = {
 }
 
 export type CreatePersonRequest = {
+  invitationLocale?: AccountLanguage
   firstName: string
   lastName: string
   invitePerson: boolean

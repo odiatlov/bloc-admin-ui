@@ -12,11 +12,13 @@ import LoadErrorState from '../shared/LoadErrorState'
 import EmptyState from '../shared/EmptyState'
 import ConfirmationDialog from '../shared/ConfirmationDialog'
 import InvitationStatusChip from './InvitationStatusChip'
+import AccountLanguageSelect from './AccountLanguageSelect'
+import { accountLanguage, type AccountLanguage } from '../../i18n/accountLanguage'
 
 export type InvitationOperations = {
   list: (signal?: AbortSignal) => Promise<AccountInvitation[]>
-  send: (request: { email: string; locale: string; blockId?: string; confirmEmailChange?: boolean }) => Promise<unknown>
-  resend: (id: string) => Promise<unknown>
+  send: (request: { email: string; locale: AccountLanguage; blockId?: string; confirmEmailChange?: boolean }) => Promise<unknown>
+  resend: (id: string, locale?: AccountLanguage) => Promise<unknown>
   revoke: (id: string) => Promise<unknown>
 }
 type Props = { personId: string; email?: string | null; blocks?: { id: string; displayName: string }[]; operations?: InvitationOperations; emailReadOnly?: boolean; confirmChangedEmail?: boolean }
@@ -25,6 +27,8 @@ export default function AccountInvitationsPanel({ personId, email: initialEmail,
   const [email, setEmail] = React.useState(initialEmail ?? '')
   const [blockId, setBlockId] = React.useState('')
   const [rows, setRows] = React.useState<AccountInvitation[]>([])
+  const [selectedLanguage, setSelectedLanguage] = React.useState<AccountLanguage>()
+  const locale = selectedLanguage ?? rows[0]?.locale ?? accountLanguage(i18n.language)
   const { account } = React.useContext(RoleContext)
   const [loadedKey, setLoadedKey] = React.useState('')
   const [loadError, setLoadError] = React.useState(false)
@@ -37,7 +41,7 @@ export default function AccountInvitationsPanel({ personId, email: initialEmail,
   const [changedEmailRequest, setChangedEmailRequest] = React.useState<Parameters<InvitationOperations['send']>[0] | null>(null)
   const api = React.useMemo<InvitationOperations>(() => operations ?? ({
     list: signal => accountInvitationsApi.list(personId, signal), send: request => accountInvitationsApi.send(personId, request),
-    resend: id => accountInvitationsApi.resend(personId, id), revoke: id => accountInvitationsApi.revoke(personId, id),
+    resend: (id, language) => accountInvitationsApi.resend(personId, id, language), revoke: id => accountInvitationsApi.revoke(personId, id),
   }), [operations, personId])
   const requestKey = `${account.id}:${personId}`
   const loading = loadedKey !== requestKey
@@ -91,7 +95,7 @@ export default function AccountInvitationsPanel({ personId, email: initialEmail,
     { key: 'actions', label: t('common.actions'), cardRole: 'actions', actions: row => [
       { id: 'resend', label: t('onboarding.resend'), icon: <ReplayIcon />, priority: 2,
         visible: ['Queued', 'Sent', 'Failed', 'SettingUp', 'Expired'].includes(row.status), disabled: pending || !row.canResend,
-        onClick: () => { void mutate(() => api.resend(row.id)) } },
+        onClick: () => { void mutate(() => api.resend(row.id, selectedLanguage ?? row.locale)) } },
       { id: 'revoke', label: t('onboarding.revoke'), icon: <BlockIcon />, color: 'error', priority: 1,
         visible: ['Queued', 'Sent', 'Failed', 'SettingUp'].includes(row.status), disabled: pending, onClick: () => setRevoke(row) },
     ] },
@@ -101,7 +105,7 @@ export default function AccountInvitationsPanel({ personId, email: initialEmail,
     {notice && <Alert severity="success">{t(notice)}</Alert>}
     <Box component="form" sx={{ display: 'grid', gap: 2 }} onSubmit={event => {
       event.preventDefault()
-      const request = { email: email.trim(), locale: i18n.language.startsWith('ro') ? 'ro' : 'en', ...(blockId ? { blockId } : {}) }
+      const request = { email: email.trim(), locale, ...(blockId ? { blockId } : {}) }
       if (confirmChangedEmail && request.email.toLowerCase() !== (initialEmail ?? '').trim().toLowerCase()) setChangedEmailRequest(request)
       else void mutate(() => api.send(request))
     }}>
@@ -110,6 +114,7 @@ export default function AccountInvitationsPanel({ personId, email: initialEmail,
         <MenuItem value="">{t('onboarding.directory')}</MenuItem>
         {blocks.map(block => <MenuItem key={block.id} value={block.id}>{block.displayName}</MenuItem>)}
       </TextField>}
+      <AccountLanguageSelect value={locale} onChange={setSelectedLanguage} disabled={pending} />
       <Button type="submit" variant="contained" disabled={pending || !email.trim()} aria-busy={pending}>{t('onboarding.send')}</Button>
     </Box>
     <Button onClick={() => refreshRef.current()} disabled={pending || loading}>{t('onboarding.refresh')}</Button>

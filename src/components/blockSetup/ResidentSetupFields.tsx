@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Autocomplete, Box, Checkbox, CircularProgress, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import EmptyState from '../shared/EmptyState'
+import AccountLanguageSelect from '../auth/AccountLanguageSelect'
+import { accountLanguage } from '../../i18n/accountLanguage'
 import LoadErrorState from '../shared/LoadErrorState'
 import type { PersonResponse } from '../../types/management'
 import { isValidResidentEmail, type ResidentDraft } from './setupDraft'
@@ -18,7 +20,7 @@ type Props = {
 }
 
 export default function ResidentSetupFields({ value, onChange, persons, loading, error, onRetry, disabled, errors = {} }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [emailTouched, setEmailTouched] = useState(false)
   const emailError = errors.email ?? (emailTouched && !isValidResidentEmail(value.email) ? t('blockSetup.validationErrors.email') : undefined)
   const selected = persons.find(resident => resident.id === value.personId) ?? null
@@ -27,7 +29,7 @@ export default function ResidentSetupFields({ value, onChange, persons, loading,
     <TextField select size="small" label={t('blockSetup.residentMode')} value={value.mode} disabled={disabled}
       onChange={event => {
         setEmailTouched(false)
-        onChange({ mode: event.target.value as ResidentDraft['mode'], invitePerson: false, email: '' })
+        onChange({ mode: event.target.value as ResidentDraft['mode'], invitePerson: false, email: '', invitationLocale: undefined })
       }} sx={{ gridColumn: '1 / -1' }}>
       <MenuItem value="new">{t('blockSetup.newResident')}</MenuItem>
       <MenuItem value="existing">{t('blockSetup.existingResident')}</MenuItem>
@@ -49,7 +51,7 @@ export default function ResidentSetupFields({ value, onChange, persons, loading,
           clearText={t('blockSetup.clearResident')} openText={t('blockSetup.openResidents')} closeText={t('common.close')}
           onChange={(_event, resident) => {
             setEmailTouched(false)
-            onChange({ personId: resident?.id ?? '', invitePerson: false, email: '' })
+            onChange({ personId: resident?.id ?? '', invitePerson: false, email: '', invitationLocale: undefined })
           }}
           renderInput={params => <TextField {...params} required size="small" error={Boolean(errors.personId)} helperText={errors.personId} label={t('blockSetup.existingResident')} />} />}
     </Box>}
@@ -57,6 +59,9 @@ export default function ResidentSetupFields({ value, onChange, persons, loading,
       error={Boolean(emailError)} helperText={emailError} onBlur={() => setEmailTouched(true)}
       value={value.email} disabled={disabled} slotProps={{ htmlInput: { maxLength: 200 } }}
       onChange={event => onChange({ email: event.target.value })} sx={{ gridColumn: '1 / -1' }} />}
+    {!registered && value.invitePerson && <AccountLanguageSelect disabled={disabled}
+      value={value.invitationLocale ?? accountLanguage(i18n.language)}
+      onChange={invitationLocale => onChange({ invitationLocale })} />}
     <FormControlLabel sx={{ gridColumn: '1 / -1', m: 0 }} label={t('persons.fields.invitePerson')}
       control={<Checkbox checked={!registered && value.invitePerson} disabled={disabled || Boolean(registered) || (value.mode === 'existing' && !selected)}
         onChange={event => {

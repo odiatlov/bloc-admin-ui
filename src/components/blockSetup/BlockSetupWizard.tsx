@@ -26,20 +26,22 @@ import SetupCountersStep from './SetupCountersStep'
 import SetupAccordionHeader from './SetupAccordionHeader'
 import { translateApartmentSetupStatus } from '../../domain/displayLabels'
 import { primaryContainedButtonColors } from '../../theme/themeConfig'
-import { assignedOwnerCount, apartmentValidationErrors, declaredOccupantCount, generateStaircases, newGroup, unique, type ApartmentDraft, type ApartmentValidationErrors, type ApartmentValidationField, type GenerationSettings, type Group } from './setupDraft'
+import { assignedOwnerCount, apartmentValidationErrors, conflictingInvitationLanguages, declaredOccupantCount, generateStaircases, newGroup, unique, type ApartmentDraft, type ApartmentValidationErrors, type ApartmentValidationField, type GenerationSettings, type Group } from './setupDraft'
 import { addApartmentToFloor, addFloor, appendApartmentBatch, deleteApartment, deleteEmptyFloor, expandApartment, floorLevel, floorSections, moveApartment, orderedApartments, orderedFloors, type LayoutResult } from './setupFloorLayout'
 import { applyApartmentPatch, copyCounterZoneSettings, generateCounterZones, groupWaterMeterCount } from './setupMeterDraft'
 import { toWaterZones, waterMeterCount, waterZonesError } from '../../domain/waterMeterConfiguration'
 import { apartmentConfigurationStatus } from '../../domain/apartmentConfiguration'
+import { accountLanguage, type AccountLanguage } from '../../i18n/accountLanguage'
 type DraftNotice = { id: string; key: string; values?: Record<string, unknown>; groupId?: string }
 type FocusTarget = { id: string; selector?: string }
-const toApartment = (a: ApartmentDraft): SetupApartment => ({ number: a.number.trim(), floor: a.floor.trim() ? Number(a.floor) : null,
+const toApartment = (a: ApartmentDraft, language: AccountLanguage): SetupApartment => ({ number: a.number.trim(), floor: a.floor.trim() ? Number(a.floor) : null,
   usableSqm: a.usableSqm.trim() ? Number(a.usableSqm) : null, hasBoiler: a.hasBoiler, waterZones: toWaterZones(a.waterZones, a.hasBoiler),
   householdCount: a.addResident ? Number(a.householdCount) : 0, resident: a.addResident ? {
     personId: a.resident.mode === 'existing' ? a.resident.personId : null,
     firstName: a.resident.mode === 'new' ? a.resident.firstName.trim() : '', lastName: a.resident.mode === 'new' ? a.resident.lastName.trim() : '',
     phone: a.resident.mode === 'new' ? a.resident.phone.trim() || null : null,
     email: a.resident.invitePerson ? a.resident.email.trim() : null, invitePerson: a.resident.invitePerson,
+    invitationLocale: a.resident.invitePerson ? a.resident.invitationLocale ?? language : undefined,
   } : null })
 
 export default function BlockSetupWizard({ onClose, onSimple, onSetup, loadResidentOptions = personsApi.getAll, accountCaption }: {
@@ -83,6 +85,7 @@ export default function BlockSetupWizard({ onClose, onSimple, onSetup, loadResid
   const [residentsError, setResidentsError] = React.useState(false)
   const locked = busy || Boolean(retryRequest) || setupSaved
   const groups = hasStaircases ? staircases : [blockGroup]
+  const languageConflicts = conflictingInvitationLanguages(groups, accountLanguage(i18n.language))
   const steps = ['details', ...(hasStaircases ? ['staircases'] : []), 'apartments', 'counters', 'review']
   const current = steps[stage]
   const goToStage = (nextStage: number) => {
@@ -161,6 +164,8 @@ export default function BlockSetupWizard({ onClose, onSimple, onSetup, loadResid
   }
   const errorsFor = (group: Group, apartment: ApartmentDraft): ApartmentValidationErrors => {
     const errors = apartmentValidationErrors(apartment)
+    if (!errors.email && apartment.addResident && apartment.resident.invitePerson
+        && languageConflicts.has(apartment.resident.email.trim().toLowerCase())) errors.email = 'invitationLanguageConflict'
     if (apartment.floor.trim() && !group.floors.some(floor => floor.level === floorLevel(apartment.floor))) errors.floor = 'floorUnavailable'
     if (apartment.number.trim() && group.apartments.some(other => other.id !== apartment.id && other.number.trim().toLowerCase() === apartment.number.trim().toLowerCase())) errors.number = 'duplicateNumber'
     if (apartment.addResident && apartment.resident.mode === 'existing' && apartment.resident.personId) {
@@ -241,9 +246,10 @@ export default function BlockSetupWizard({ onClose, onSimple, onSetup, loadResid
     try {
       if (mode === 'simple') await onSimple({ name: name.trim(), address: address.trim() || undefined, hasStaircases: false, apartmentCount: 0, residentCount: 0, staircaseCount: 0 })
       else {
+        const serialize = (apartment: ApartmentDraft) => toApartment(apartment, accountLanguage(i18n.language))
         const request = retryRequest ?? { requestId, name: name.trim(), address: address.trim(), hasStaircases,
-          staircases: hasStaircases ? staircases.map(g => ({ name: g.name.trim(), apartments: orderedApartments(g).map(toApartment) })) : [],
-          apartments: hasStaircases ? [] : orderedApartments(blockGroup).map(toApartment) }
+          staircases: hasStaircases ? staircases.map(g => ({ name: g.name.trim(), apartments: orderedApartments(g).map(serialize) })) : [],
+          apartments: hasStaircases ? [] : orderedApartments(blockGroup).map(serialize) }
         setRetryRequest(request)
         const result = await onSetup(request)
         setSetupSaved(true)
@@ -456,7 +462,7 @@ export default function BlockSetupWizard({ onClose, onSimple, onSetup, loadResid
                     {a.waterZones.map(zone => <span key={zone.id}>{zone.name}: {t('apartments.waterIndex.coldTotal', { count: zone.coldWaterCount })} · {t('apartments.waterIndex.hotTotal', { count: a.hasBoiler ? 0 : zone.hotWaterCount })}</span>)}
                     <span>{t('apartments.setup.householdMembers')}: {a.addResident ? a.householdCount : '0'}</span>
                     {a.addResident && <span>{w('owner')}: {a.resident.mode === 'existing' ? persons.find(resident => resident.id === a.resident.personId)?.fullName : `${a.resident.firstName} ${a.resident.lastName}`}</span>}
-                    {a.addResident && a.resident.invitePerson && <span>{t('persons.fields.invitePerson')}: {a.resident.email}</span>}
+                    {a.addResident && a.resident.invitePerson && <span>{t('persons.fields.invitePerson')}: {a.resident.email} · {(a.resident.invitationLocale ?? accountLanguage(i18n.language)).toUpperCase()}</span>}
                   </Box>)}
                   </Box>
                 </Box>)}

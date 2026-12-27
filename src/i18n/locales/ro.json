@@ -20,6 +20,9 @@
     "emailHelp": "Emailul de autentificare se schimbă doar după confirmare în Securitatea contului."
   },
   "onboarding": {
+    "invitationLanguage": "Limba invitației",
+    "romanian": "Română",
+    "english": "English",
     "confirmNewEmailTitle": "Trimiți la noua adresă de email?",
     "confirmNewEmailBody": "Schimbi emailul neconfirmat al administratorului din {{oldEmail}} în {{newEmail}} și trimiți invitația acolo? Linkurile anterioare nu vor mai funcționa. Contul rămâne neconfirmat până la acceptarea invitației.",
     "confirmAndSend": "Confirmă și trimite",
@@ -67,6 +70,7 @@
     "signOutFirst": "Ești deja autentificat. Deconectează-te explicit înainte de a crea sau valida alt cont.",
     "wrongAccount": "Ești autentificat cu un alt cont. Deconectează-te și folosește contul invitat.",
     "invalid": "Această invitație nu este validă sau nu mai este disponibilă. Solicită administratorului o invitație nouă, apoi redeschide linkul din email.",
+    "missingLink": "Linkul complet al invitației lipsește. Dacă ai reîmprospătat pagina sau ai copiat adresa după deschidere, redeschide linkul original din cel mai nou email de invitație.",
     "unavailable": "Cererea nu a putut fi finalizată. Încearcă din nou. Contul sau relația se confirmă doar după finalizarea cu succes a formularului.",
     "throttled": "Așteaptă înainte de a încerca din nou. Au fost trimise prea multe cereri.",
     "expires": "Expiră la",
@@ -443,6 +447,7 @@
       "duplicateNumber": "Acest număr de apartament este deja folosit în această scară sau în acest bloc.",
       "residentsLoading": "Așteptați încărcarea listei de locatari.",
       "residentsLoadError": "Lista de locatari nu a putut fi încărcată. Reîncercați încărcarea.",
+      "invitationLanguageConflict": "Alege aceeași limbă a invitației pentru toate apartamentele cu această adresă de email.",
       "residentUnavailable": "Selectați un locatar din lista disponibilă."
     },
     "staircaseName": "Denumire scară",
@@ -511,9 +516,10 @@
     "no": "Nu"
   },
     "app":  {
-                "title":  "Bloc Admin"
+                "title":  "BlocAdmin"
             },
     "common":  {
+                   "back": "Înapoi",
                    "pagination": {
                        "loading": "Se încarcă înregistrările...",
                        "empty": "Nicio înregistrare găsită",

@@ -20,6 +20,9 @@
     "emailHelp": "Your login email changes only after confirmation through Account security."
   },
   "onboarding": {
+    "invitationLanguage": "Invitation language",
+    "romanian": "Română",
+    "english": "English",
     "confirmNewEmailTitle": "Send to the new email address?",
     "confirmNewEmailBody": "Change the unconfirmed administrator email from {{oldEmail}} to {{newEmail}} and send the invitation there? Previous links will stop working. The account remains unconfirmed until the invitation is accepted.",
     "confirmAndSend": "Confirm and send",
@@ -67,6 +70,7 @@
     "signOutFirst": "You are already signed in. Sign out explicitly before creating or validating another account.",
     "wrongAccount": "You are signed in with a different account. Sign out and use the invited account.",
     "invalid": "This invitation is invalid or no longer available. Ask the inviting administrator for a new invitation, then reopen its email link.",
+    "missingLink": "The complete invitation link is missing. If you refreshed this page or copied its address after opening it, reopen the original link from the latest invitation email.",
     "unavailable": "The request could not be completed. Please retry. No account or relationship is accepted until the final submission succeeds.",
     "throttled": "Please wait before trying again. Too many requests were made.",
     "expires": "Expires",
@@ -441,6 +445,7 @@
       "duplicateNumber": "This apartment number is already used in this staircase or block.",
       "residentsLoading": "Wait for the resident list to finish loading.",
       "residentsLoadError": "The resident list could not be loaded. Retry loading it.",
+      "invitationLanguageConflict": "Choose the same invitation language for all apartments using this email address.",
       "residentUnavailable": "Select a resident from the available list."
     },
     "staircaseName": "Staircase name",
@@ -505,9 +510,10 @@
     "no": "No"
   },
   "app": {
-    "title": "Block Admin"
+    "title": "BlockAdmin"
   },
   "common": {
+    "back": "Back",
     "pagination": {
       "loading": "Loading records...",
       "empty": "No matching records",
