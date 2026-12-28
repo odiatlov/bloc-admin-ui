@@ -48,7 +48,7 @@ describe('Administrator invitation email', () => {
     expect(input).not.toHaveAttribute('readonly')
     await user.clear(input); await user.type(input, 'new@example.test')
     await user.click(screen.getByRole('combobox', { name: 'Invitation language' }))
-    await user.click(screen.getByRole('option', { name: 'Română' }))
+    await user.click(screen.getByRole('option', { name: 'RO' }))
     await user.click(screen.getByRole('button', { name: 'Send invitation' }))
     let dialog = within(await screen.findByRole('dialog', { name: 'Send to the new email address?' }))
     expect(dialog.getByText(/old@example.test/)).toHaveTextContent('new@example.test')
@@ -77,7 +77,7 @@ describe('Administrator invitation email', () => {
     const user = userEvent.setup()
     renderWithProviders(<MemoryRouter><UserActivationInvitations userId="admin-user" email="old@example.test" /></MemoryRouter>)
     await user.click(await screen.findByRole('combobox', { name: 'Invitation language' }))
-    await user.click(screen.getByRole('option', { name: 'Română' }))
+    await user.click(screen.getByRole('option', { name: 'RO' }))
     await user.click(screen.getByRole('button', { name: 'Send invitation' }))
     const path = '/super-admin/users/admin-user/activation-invitations'
     expect(apiPost).toHaveBeenCalledWith(path, { email: 'old@example.test', locale: 'ro', confirmEmailChange: false })

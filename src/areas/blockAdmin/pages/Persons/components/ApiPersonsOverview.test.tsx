@@ -93,7 +93,7 @@ describe('Persons and external censor appointments', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Create or link an application account' }))
     await user.type(screen.getByRole('textbox', { name: /^Email/ }), 'ion@example.test')
     await user.click(screen.getByRole('combobox', { name: 'Invitation language' }))
-    await user.click(screen.getByRole('option', { name: 'Română' }))
+    await user.click(screen.getByRole('option', { name: 'RO' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(personsApi.update).toHaveBeenCalledWith(person.id, expect.objectContaining({
       invitePerson: true, invitationLocale: 'ro', email: 'ion@example.test', censorBlockIds: [a, b], expectedCensorBlockIds: [], clearBlockAssignments: false,

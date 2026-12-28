@@ -30,7 +30,7 @@ describe('block censor settings', () => {
     await user.type(screen.getByLabelText(/Last name/), 'Extern')
     await user.type(screen.getByLabelText(/Email/), 'ion@external.invalid')
     await user.click(screen.getByRole('combobox', { name: 'Invitation language' }))
-    await user.click(screen.getByRole('option', { name: 'Română' }))
+    await user.click(screen.getByRole('option', { name: 'RO' }))
     await user.click(screen.getByRole('button', { name: 'Assign censor' }))
     await waitFor(() => expect(financeReviewApi.saveCensor).toHaveBeenCalledOnce())
     expect(financeReviewApi.saveCensor).toHaveBeenCalledWith(block, expect.objectContaining({ mode: 'External', invitationLocale: 'ro', externalPerson: {

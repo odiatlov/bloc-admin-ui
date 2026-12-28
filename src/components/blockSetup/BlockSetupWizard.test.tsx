@@ -38,7 +38,7 @@ describe('block setup review totals', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Create or link an application account' }))
     fireEvent.change(screen.getByRole('textbox', { name: /Email/ }), { target: { value: 'ana@example.test' } })
     await user.click(screen.getByRole('combobox', { name: 'Invitation language' }))
-    await user.click(screen.getByRole('option', { name: 'Română' }))
+    await user.click(screen.getByRole('option', { name: 'RO' }))
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('button', { name: 'Create Block' }))

@@ -21,8 +21,6 @@
   },
   "onboarding": {
     "invitationLanguage": "Invitation language",
-    "romanian": "Română",
-    "english": "English",
     "confirmNewEmailTitle": "Send to the new email address?",
     "confirmNewEmailBody": "Change the unconfirmed administrator email from {{oldEmail}} to {{newEmail}} and send the invitation there? Previous links will stop working. The account remains unconfirmed until the invitation is accepted.",
     "confirmAndSend": "Confirm and send",

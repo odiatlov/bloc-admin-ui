@@ -23,7 +23,7 @@ describe('administrator list startup', () => {
     await user.type(dialog.getByRole('textbox', { name: /^Name/ }), 'Ana')
     await user.type(dialog.getByRole('textbox', { name: /^Email/ }), 'ana@example.test')
     await user.click(dialog.getByRole('combobox', { name: 'Invitation language' }))
-    await user.click(screen.getByRole('option', { name: 'Română' }))
+    await user.click(screen.getByRole('option', { name: 'RO' }))
     await user.click(dialog.getByRole('button', { name: 'Create admin' }))
     expect(create).toHaveBeenCalledWith({ ownerName: 'Ana', ownerEmail: 'ana@example.test', locale: 'ro', blockId: null })
   })

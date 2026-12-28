@@ -97,7 +97,7 @@ function AccountCreationFlow({ link }: { link: React.ContextType<typeof PublicAc
   else if (session.accountsLoading || loading) content = <LoadingState label={t('auth.login.checking')} />
   else if (missingSecret) content = <Alert severity="warning">{t('onboarding.missingLink')}</Alert>
   else if (invalid) content = <Alert severity="warning">{t('onboarding.invalid')}</Alert>
-  else if (!info || session.accountsError) content = <LoadErrorState helperText={t('onboarding.unavailable')}
+  else if (!info || session.accountsError) content = <LoadErrorState language={language} helperText={t('onboarding.unavailable')}
     onRetry={() => { void session.refreshAccounts(); setRetry(value => value + 1) }} />
   else if (!relationship && session.isAuthenticated) content = <>
     <Alert severity="info">{t('onboarding.signOutFirst')}</Alert>

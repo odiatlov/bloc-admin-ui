@@ -21,8 +21,6 @@
   },
   "onboarding": {
     "invitationLanguage": "Limba invitației",
-    "romanian": "Română",
-    "english": "English",
     "confirmNewEmailTitle": "Trimiți la noua adresă de email?",
     "confirmNewEmailBody": "Schimbi emailul neconfirmat al administratorului din {{oldEmail}} în {{newEmail}} și trimiți invitația acolo? Linkurile anterioare nu vor mai funcționa. Contul rămâne neconfirmat până la acceptarea invitației.",
     "confirmAndSend": "Confirmă și trimite",
