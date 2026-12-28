@@ -10,6 +10,7 @@ import IconButtonTooltip from '../../shared/IconButtonTooltip'
 import LightModeIcon from '@mui/icons-material/LightMode'
 import DarkModeIcon from '@mui/icons-material/DarkMode'
 import MenuIcon from '@mui/icons-material/Menu'
+import SecurityIcon from '@mui/icons-material/Security'
 import { useNavigate } from 'react-router-dom'
 import { RoleContext } from '../../../contexts/RoleContext'
 import { useTranslation } from 'react-i18next'
@@ -105,6 +106,9 @@ const Topbar: React.FC<Props> = ({
         </FormControl>
 
         <Box sx={{ flexGrow: 1 }} />
+        {role !== 'SuperAdmin' && <IconButtonTooltip title={t('accountSecurity.title')}>
+          <IconButton color="inherit" onClick={() => navigate('/account/security')} aria-label={t('accountSecurity.title')}><SecurityIcon /></IconButton>
+        </IconButtonTooltip>}
         
         <IconButtonTooltip title={t('layout.topbar.toggleTheme')}>
         <IconButton color="inherit" onClick={toggleTheme} aria-label={t('layout.topbar.toggleTheme')}>

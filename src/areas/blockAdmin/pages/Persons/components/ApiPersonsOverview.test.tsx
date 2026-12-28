@@ -23,7 +23,7 @@ const a = 'a7845fca-2096-4ba1-a54c-3f331c4d9844'
 const b = '7e3a4eb9-fc2f-42fa-baf2-f0c89bf159ea'
 const person: PersonResponse = {
   id: 'd4e749ea-6b03-44f5-b242-3b7d009f26e6', firstName: 'Ion', lastName: 'Extern', fullName: 'Ion Extern',
-  phone: null, email: null, userId: null, hasRegisteredAccount: false, canDeleteUnlinkedProfile: false,
+  phone: null, email: null, userId: null, hasRegisteredAccount: false, canEditProfile: true, canDeleteUnlinkedProfile: false,
   roles: [], blockRoles: [], status: 'active', apartmentCount: 0, blocks: [], adminAccounts: [], apartments: [],
   wasExistingIdentity: false, createdAt: '2026-11-02T08:00:00Z', updatedAt: '2026-11-02T08:00:00Z',
 }
@@ -51,6 +51,27 @@ beforeEach(() => {
 })
 
 describe('Persons and external censor appointments', () => {
+  it('allows correcting the invitation email on an editable unconfirmed person with an existing User', async () => {
+    const user = userEvent.setup()
+    vi.mocked(personsApi.getAll).mockResolvedValue([{ ...person, userId: 'legacy-user', hasRegisteredAccount: true,
+      canEditProfile: true, emailConfirmed: false, email: 'wrong@example.test' }])
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Edit person' }))
+    const email = screen.getByRole('textbox', { name: /^Email/ })
+    expect(email).toBeEnabled()
+    await user.clear(email); await user.type(email, 'correct@example.test')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(personsApi.update).toHaveBeenCalledWith(person.id,
+      expect.objectContaining({ email: 'correct@example.test', invitePerson: true })))
+  })
+
+  it('keeps the email locked when the API protects a confirmed or shared person', async () => {
+    vi.mocked(personsApi.getAll).mockResolvedValue([{ ...person, userId: 'confirmed-user', hasRegisteredAccount: true,
+      canEditProfile: false, emailConfirmed: true, email: 'owner@example.test' }])
+    renderPage()
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Edit person' }))
+    expect(screen.getByRole('textbox', { name: /^Email/ })).toBeDisabled()
+  })
   it('does not label an unassigned person as a resident', async () => {
     renderPage()
     // The responsive view keeps both table and cards mounted; text is not globally unique.
@@ -71,9 +92,11 @@ describe('Persons and external censor appointments', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     await user.click(screen.getByRole('checkbox', { name: 'Create or link an application account' }))
     await user.type(screen.getByRole('textbox', { name: /^Email/ }), 'ion@example.test')
+    await user.click(screen.getByRole('combobox', { name: 'Invitation language' }))
+    await user.click(screen.getByRole('option', { name: 'RO' }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(personsApi.update).toHaveBeenCalledWith(person.id, expect.objectContaining({
-      invitePerson: true, email: 'ion@example.test', censorBlockIds: [a, b], expectedCensorBlockIds: [], clearBlockAssignments: false,
+      invitePerson: true, invitationLocale: 'ro', email: 'ion@example.test', censorBlockIds: [a, b], expectedCensorBlockIds: [], clearBlockAssignments: false,
     })))
     await waitFor(() => expect(refreshAccounts).toHaveBeenCalled())
   })

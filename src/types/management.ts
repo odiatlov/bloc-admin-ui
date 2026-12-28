@@ -1,4 +1,5 @@
 import type { ApartmentSetupStatus } from './apartment'
+import type { AccountLanguage } from '../i18n/accountLanguage'
 
 export type StaircaseResponse = {
   id: string
@@ -71,6 +72,8 @@ export type PersonResponse = {
   email: string | null
   userId: string | null
   hasRegisteredAccount: boolean
+  emailConfirmed?: boolean
+  canEditProfile?: boolean
   canDeleteUnlinkedProfile: boolean
   roles: string[]
   blockRoles?: { blockId: string; blockName?: string; role: string }[]
@@ -91,6 +94,7 @@ export type PersonBlockSummary = {
 }
 
 export type CreatePersonRequest = {
+  invitationLocale?: AccountLanguage
   firstName: string
   lastName: string
   invitePerson: boolean
@@ -109,6 +113,7 @@ export type UpdatePersonRequest = CreatePersonRequest & {
 }
 
 export type UpdatePersonProfileRequest = {
+  phone?: string
   firstName: string
   lastName: string
   email: string

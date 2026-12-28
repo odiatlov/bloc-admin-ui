@@ -29,6 +29,22 @@ async function openApartmentEditor(labels: (typeof cases)[number]) {
 }
 
 describe('block setup review totals', () => {
+  it('submits the invitation language selected for each resident', async () => {
+    const { user, onSetup } = await openApartmentEditor(cases[0])
+    onSetup.mockResolvedValue({ block: {}, invitations: [] })
+    await user.click(await screen.findByLabelText('Add person'))
+    fireEvent.change(screen.getByRole('textbox', { name: /First name/ }), { target: { value: 'Ana' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /Last name/ }), { target: { value: 'Pop' } })
+    await user.click(screen.getByRole('checkbox', { name: 'Create or link an application account' }))
+    fireEvent.change(screen.getByRole('textbox', { name: /Email/ }), { target: { value: 'ana@example.test' } })
+    await user.click(screen.getByRole('combobox', { name: 'Invitation language' }))
+    await user.click(screen.getByRole('option', { name: 'RO' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Create Block' }))
+    await waitFor(() => expect(onSetup).toHaveBeenCalledOnce())
+    expect(onSetup.mock.calls[0][0].apartments[0].resident).toMatchObject({ email: 'ana@example.test', invitationLocale: 'ro' })
+  })
   it.each(cases)('interpolates all counts in $language without creating the block', async labels => {
     const { user, onSetup } = await openApartmentEditor(labels)
     await user.click(screen.getByRole('button', { name: labels.next }))

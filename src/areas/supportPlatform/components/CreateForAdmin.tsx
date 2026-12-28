@@ -4,6 +4,7 @@ import AddIcon from '@mui/icons-material/Add'
 import { useTranslation } from 'react-i18next'
 import BlockSetupWizard from '../../../components/blockSetup/BlockSetupWizard'
 import ResidentSetupFields from '../../../components/blockSetup/ResidentSetupFields'
+import { accountLanguage } from '../../../i18n/accountLanguage'
 import { newApartment, type ResidentDraft } from '../../../components/blockSetup/setupDraft'
 import AppDialog from '../../../components/shared/AppDialog'
 import LoadErrorState from '../../../components/shared/LoadErrorState'
@@ -25,7 +26,7 @@ export default function CreateForAdmin({ kind, initialAdminId, onCreated }: Prop
 }
 
 function CreationFlow({ kind, initialAdminId, onCreated, onClose }: Props & { onClose: () => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [phase, setPhase] = React.useState<'admin' | 'form'>('admin')
   const [admins, setAdmins] = React.useState<SuperAdminAdminAccountResponse[]>([])
   const [persons, setResidents] = React.useState<PersonResponse[]>([])
@@ -74,6 +75,7 @@ function CreationFlow({ kind, initialAdminId, onCreated, onClose }: Props & { on
         requestId, existingPersonId: draft.mode === 'existing' ? draft.personId : undefined,
         firstName: draft.firstName.trim(), lastName: draft.lastName.trim(), phone: draft.phone.trim() || undefined,
         email: draft.email.trim() || undefined, invitePerson: draft.invitePerson,
+        invitationLocale: draft.invitePerson ? draft.invitationLocale ?? accountLanguage(i18n.language) : undefined,
       })
       finish()
     } catch { setSaveError(t('superAdmin.creation.saveFailed')) }

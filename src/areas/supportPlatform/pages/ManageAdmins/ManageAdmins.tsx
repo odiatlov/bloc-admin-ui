@@ -12,6 +12,11 @@ import Snackbar from '@mui/material/Snackbar'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
+import AccountInvitationIcon from '../../../../components/auth/AccountInvitationIcon'
+import AccountLanguageSelect from '../../../../components/auth/AccountLanguageSelect'
+import { accountLanguage, type AccountLanguage } from '../../../../i18n/accountLanguage'
+import EmailConfirmationChip from '../../../../components/auth/EmailConfirmationChip'
+import UserActivationInvitations from '../../components/UserActivationInvitations'
 import { useTranslation } from 'react-i18next'
 import AppDialog from '../../../../components/shared/AppDialog'
 import EmptyState from '../../../../components/shared/EmptyState'
@@ -44,6 +49,8 @@ const normalizeStatus = (status: string): AdminInviteStatus => {
 
 const mapAdminAccount = (adminAccount: SuperAdminAdminAccountResponse): PlatformAdminRow => ({
   id: adminAccount.adminAccountId,
+  ownerUserId: adminAccount.ownerUserId,
+  emailConfirmed: adminAccount.ownerEmailConfirmed === true,
   name: adminAccount.ownerName,
   email: adminAccount.ownerEmail,
   assignedBlockName: adminAccount.assignedBlocks.length > 0 ? adminAccount.assignedBlocks.join(', ') : undefined,
@@ -64,13 +71,15 @@ const mapInvitation = (invitation: SuperAdminInvitationResponse): PlatformAdminR
 })
 
 const ManageAdmins: React.FC = () => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const [activationTarget, setActivationTarget] = React.useState<PlatformAdminRow | null>(null)
   const [admins, setAdmins] = React.useState<PlatformAdminRow[]>([])
   const [blocks, setBlocks] = React.useState<SuperAdminBlockResponse[]>([])
   const [error, setError] = React.useState<string | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
   const [isDialogOpen, setIsDialogOpen] = React.useState(false)
   const [isCreatingAdmin, setIsCreatingAdmin] = React.useState(false)
+  const [invitationLanguage, setInvitationLanguage] = React.useState<AccountLanguage>()
   const [snackbar, setSnackbar] = React.useState('')
   const [form, setForm] = React.useState({ name: '', email: '', blockId: '' })
   const [adminNameFilter, setAdminNameFilter] = usePageFilter('admins.name', '')
@@ -96,7 +105,9 @@ const ManageAdmins: React.FC = () => {
   }, [])
 
   React.useEffect(() => {
-    void loadAdmins()
+    let active = true
+    queueMicrotask(() => { if (active) void loadAdmins() })
+    return () => { active = false }
   }, [loadAdmins])
 
   const handleAddAdmin = async () => {
@@ -109,9 +120,11 @@ const ManageAdmins: React.FC = () => {
       await superAdminApi.createAdminAccount({
         ownerName: form.name.trim(),
         ownerEmail: form.email.trim(),
+        locale: invitationLanguage ?? accountLanguage(i18n.language),
         blockId: form.blockId || null,
       })
       setForm({ name: '', email: '', blockId: '' })
+      setInvitationLanguage(undefined)
       setIsDialogOpen(false)
       setSnackbar(t('superAdmin.manageAdmins.snackbar.created'))
       await loadAdmins()
@@ -147,6 +160,7 @@ const ManageAdmins: React.FC = () => {
   const columns: DataColumn<PlatformAdminRow>[] = [
     { key: 'name', label: t('superAdmin.manageAdmins.columns.name'), cardRole: 'primary', render: (admin) => admin.name },
     { key: 'email', label: t('superAdmin.manageAdmins.columns.email'), render: (admin) => admin.email },
+    { key: 'emailConfirmation', label: t('onboarding.emailConfirmation'), render: (admin) => <EmailConfirmationChip confirmed={admin.emailConfirmed === true} /> },
     { key: 'assignedBlock', label: t('superAdmin.manageAdmins.columns.assignedBlock'), render: (admin) => admin.assignedBlockName ?? tableEmptyValue },
     {
       key: 'status',
@@ -156,10 +170,19 @@ const ManageAdmins: React.FC = () => {
     },
     { key: 'createdAt', label: t('superAdmin.manageAdmins.columns.createdAt'), render: (admin) => admin.createdAt },
     { key: 'lastInviteSentAt', label: t('superAdmin.manageAdmins.columns.lastInviteSentAt'), render: (admin) => admin.lastInviteSentAt ?? tableEmptyValue },
+    { key: 'actions', label: t('common.actions'), cardRole: 'actions', actions: admin => [
+      { id: 'activation', label: t('onboarding.invitations'), icon: <AccountInvitationIcon />, visible: Boolean(admin.ownerUserId), onClick: () => setActivationTarget(admin) },
+    ] },
   ]
 
   return (
     <Box>
+      <AppDialog open={Boolean(activationTarget)} title={t('onboarding.invitations')} cancelLabel={t('common.close')} confirmLabel={t('common.close')}
+        hideCancelButton maxWidth="md" onCancel={() => setActivationTarget(null)} onConfirm={() => setActivationTarget(null)}>
+        {activationTarget?.ownerUserId && <UserActivationInvitations key={activationTarget.ownerUserId} userId={activationTarget.ownerUserId}
+          email={activationTarget.email} emailConfirmed={activationTarget.emailConfirmed}
+          onSent={(email) => { setActivationTarget(current => current ? { ...current, email } : current); void loadAdmins() }} />}
+      </AppDialog>
       <PageHeader
         title={t('superAdmin.manageAdmins.title')}
         description={t('superAdmin.manageAdmins.description')}
@@ -244,13 +267,14 @@ const ManageAdmins: React.FC = () => {
         confirmDisabled={!form.name.trim() || !form.email.trim() || isCreatingAdmin}
         confirmLabel={isCreatingAdmin ? t('superAdmin.manageAdmins.actions.creatingAdmin') : t('superAdmin.manageAdmins.actions.createAdmin')}
         contentSx={{ display: 'grid', gap: 2 }}
-        onCancel={() => setIsDialogOpen(false)}
+        onCancel={() => { setIsDialogOpen(false); setInvitationLanguage(undefined) }}
         onConfirm={() => { void handleAddAdmin() }}
         open={isDialogOpen}
         title={t('superAdmin.manageAdmins.dialog.title')}
       >
         <TextField autoFocus required label={t('superAdmin.manageAdmins.columns.name')} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
         <TextField required type="email" label={t('superAdmin.manageAdmins.columns.email')} value={form.email} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} />
+        <AccountLanguageSelect value={invitationLanguage ?? accountLanguage(i18n.language)} onChange={setInvitationLanguage} disabled={isCreatingAdmin} />
         <FormControl>
           <InputLabel>{t('superAdmin.manageAdmins.dialog.blockAssignment')}</InputLabel>
           <Select label={t('superAdmin.manageAdmins.dialog.blockAssignment')} value={form.blockId} onChange={(event: SelectChangeEvent) => setForm((current) => ({ ...current, blockId: event.target.value }))}>

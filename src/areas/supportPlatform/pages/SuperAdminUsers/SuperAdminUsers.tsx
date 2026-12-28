@@ -10,6 +10,9 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import VisibilityIcon from '@mui/icons-material/Visibility'
 import PersonIcon from '@mui/icons-material/Person'
+import AccountInvitationIcon from '../../../../components/auth/AccountInvitationIcon'
+import EmailConfirmationChip from '../../../../components/auth/EmailConfirmationChip'
+import UserActivationInvitations from '../../components/UserActivationInvitations'
 import FilterAltOffIcon from '@mui/icons-material/FilterAltOff'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import { useTranslation } from 'react-i18next'
@@ -37,6 +40,7 @@ const SuperAdminUsers = () => {
   const users = useSuperAdminUsers()
   const { account, role, token, refreshAccounts } = React.useContext(RoleContext)
   const [deletionTarget, setDeletionTarget] = React.useState<{ userId: string; userOnly: boolean } | null>(null)
+  const [activationTarget, setActivationTarget] = React.useState<SuperAdminUserResponse | null>(null)
   const { page } = users
   const [report, setReport] = React.useState<{ user: SuperAdminUserResponse; tab: number } | null>(null)
   const label = (key: string) => t(`superAdmin.users.${key}`)
@@ -56,6 +60,7 @@ const SuperAdminUsers = () => {
   const columns: DataColumn<SuperAdminUserResponse>[] = [
     { key: 'name', label: label('columns.name'), cardRole: 'primary', render: (user) => user.displayName },
     { key: 'email', label: label('columns.email'), render: (user) => user.email },
+    { key: 'emailConfirmation', label: t('onboarding.emailConfirmation'), render: (user) => <EmailConfirmationChip confirmed={user.emailConfirmed === true} /> },
     { key: 'status', label: label('columns.status'), cardRole: 'status', render: (user) => statusBadge(user.status) },
     { key: 'roles', label: label('columns.roles'), render: (user) => badges(user.roles.map((role) => `${roleLabel(role.role)} / ${role.blockName} / ${statusLabel(role.status)}`)) },
     { key: 'resident', label: label('columns.resident'), render: (user) => user.personName ?? label('noResident') },
@@ -65,6 +70,7 @@ const SuperAdminUsers = () => {
     { key: 'createdAt', label: label('columns.createdAt'), render: (user) => date(user.createdAt) },
     { key: 'actions', label: label('columns.actions'), actions: (user) => [
       { id: 'report', label: label('viewReport'), icon: <VisibilityIcon />, priority: 2, onClick: () => setReport({ user, tab: 0 }) },
+      { id: 'activation', label: t('onboarding.invitations'), icon: <AccountInvitationIcon />, visible: role === 'SuperAdmin' && user.adminAccounts.length > 0 && Boolean(user.personId), onClick: () => setActivationTarget(user) },
       { id: 'resident', label: label('viewResident'), icon: <PersonIcon />, visible: Boolean(user.personId), onClick: () => setReport({ user, tab: 1 }) },
       { id: 'delete-managed-data', label: t('adminUserDeletion.action'), icon: <DeleteForeverIcon />, color: 'error',
         visible: role === 'SuperAdmin' && user.adminAccounts.length > 0, onClick: () => setDeletionTarget({ userId: user.userId, userOnly: false }) },
@@ -108,6 +114,12 @@ const SuperAdminUsers = () => {
       userId={deletionTarget.userId} userOnly={deletionTarget.userOnly} actorKey={account.id} onClose={() => setDeletionTarget(null)}
       onCommitted={() => { setReport(null); users.page.setPage(1); users.refresh(); void refreshAccounts() }} />}
     <PageHeader title={label('title')} />
+    <AppDialog open={Boolean(activationTarget)} title={t('onboarding.invitations')} cancelLabel={t('common.close')} confirmLabel={t('common.close')}
+      hideCancelButton maxWidth="md" onCancel={() => setActivationTarget(null)} onConfirm={() => setActivationTarget(null)}>
+      {activationTarget && <UserActivationInvitations key={activationTarget.userId} userId={activationTarget.userId}
+        email={activationTarget.email} emailConfirmed={activationTarget.emailConfirmed}
+        onSent={(email) => { setActivationTarget(current => current ? { ...current, email } : current); users.refresh() }} />}
+    </AppDialog>
     <Box sx={{ mb: 2 }}><FilterBar selectWidth={180} actions={<Button variant="contained" color="primary" startIcon={<FilterAltOffIcon />} disabled={!users.hasFilters} onClick={users.clearFilters}>{t('common.clearFilters')}</Button>}>
       <SearchField size="small" label={label('filters.search')} value={users.search} disabled={disabled}
         onChange={(event) => users.setSearch(event.target.value)} onClear={() => users.setSearch('')} />
@@ -140,7 +152,7 @@ const SuperAdminUsers = () => {
       hideCancelButton showCloseButton maxWidth="lg" onCancel={() => setReport(null)} onConfirm={() => setReport(null)} contentSx={{ display: 'grid', gap: 2, overflowWrap: 'anywhere' }}>
       {user && <>
         <Typography variant="h6">{user.displayName}</Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}><Typography>{user.email}</Typography>{statusBadge(user.status)}</Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}><Typography>{user.email}</Typography>{statusBadge(user.status)}<EmailConfirmationChip confirmed={user.emailConfirmed === true} /></Box>
         <Tabs value={report?.tab ?? 0} onChange={(_, tab: number) => setReport({ user, tab })} variant="fullWidth">
           <Tab id="user-associations-tab" aria-controls="user-associations-panel" label={label('associations')} />
           <Tab id="user-resident-tab" aria-controls="user-resident-panel" label={label('columns.resident')} disabled={!user.personId} />

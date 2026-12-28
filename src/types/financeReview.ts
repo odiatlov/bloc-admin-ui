@@ -1,4 +1,5 @@
 import type { MaintenanceReport } from './finance'
+import type { AccountLanguage } from '../i18n/accountLanguage'
 
 export type ReviewOutcome = 'Approved' | 'Rejected'
 export type ReviewStatus = 'Draft' | 'Ready' | 'Submitted' | 'Resubmitted' | ReviewOutcome | 'Unsupported'
@@ -21,6 +22,7 @@ export type DecideReviewRequest = { requestId: string; outcome: ReviewOutcome; r
 export type BlockCensor = { blockId: string; assignmentId?: string | null; personId?: string | null; userId?: string | null; fullName?: string | null }
 export type CensorCandidate = { personId: string; fullName: string; hasRegisteredAccount: boolean; email?: string | null; apartments: string[] }
 export type SaveBlockCensor = {
+  invitationLocale?: AccountLanguage
   mode: 'External' | 'Resident' | 'Remove'; expectedAssignmentId?: string | null; confirmReplacement: boolean
   personId?: string; email?: string
   externalPerson?: { firstName: string; lastName: string; email: string; phone?: string | null; status: 'active'; invitePerson: true }

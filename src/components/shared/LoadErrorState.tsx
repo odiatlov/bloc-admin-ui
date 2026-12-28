@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 
 type LoadErrorStateProps = {
+  language?: string
   helperText?: string
   headline?: string
   isRetrying?: boolean
@@ -14,13 +15,14 @@ type LoadErrorStateProps = {
 }
 
 const LoadErrorState: React.FC<LoadErrorStateProps> = ({
+  language,
   helperText,
   headline,
   isRetrying = false,
   onRetry,
   inline = false,
 }) => {
-  const { t } = useTranslation()
+  const { t } = useTranslation(undefined, { lng: language })
 
   return (
     <Paper

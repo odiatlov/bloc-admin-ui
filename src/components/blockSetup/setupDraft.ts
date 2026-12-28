@@ -1,6 +1,10 @@
 import type { WaterZoneDraft } from '../../domain/waterMeterConfiguration'
+import type { AccountLanguage } from '../../i18n/accountLanguage'
 
-export type ResidentDraft = { mode: 'new' | 'existing'; personId: string; firstName: string; lastName: string; phone: string; email: string; invitePerson: boolean }
+export type ResidentDraft = {
+  mode: 'new' | 'existing'; personId: string; firstName: string; lastName: string; phone: string; email: string
+  invitePerson: boolean; invitationLocale?: AccountLanguage
+}
 export type ApartmentDraft = { id: string; number: string; floor: string; usableSqm: string; hasBoiler: boolean; householdCount: string; addResident: boolean; resident: ResidentDraft; waterZones: WaterZoneDraft[]; expanded?: boolean }
 export type GenerationSettings = { start: string; quantity: string; startingFloor: string; floorCount: string; usableSqm: string }
 export const defaultGenerationSettings: GenerationSettings = { start: '1', quantity: '1', startingFloor: '0', floorCount: '1', usableSqm: '' }
@@ -19,6 +23,19 @@ export type ApartmentValidationErrors = Partial<Record<ApartmentValidationField,
 export const isValidResidentEmail = (value: string) => {
   const email = value.trim()
   return email.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+}
+
+export function conflictingInvitationLanguages(groups: Group[], language: AccountLanguage) {
+  const languages = new Map<string, AccountLanguage>()
+  const conflicts = new Set<string>()
+  for (const group of groups) for (const { addResident, resident } of group.apartments) {
+    if (!addResident || !resident.invitePerson) continue
+    const email = resident.email.trim().toLowerCase()
+    const locale = resident.invitationLocale ?? language
+    if (languages.has(email) && languages.get(email) !== locale) conflicts.add(email)
+    languages.set(email, locale)
+  }
+  return conflicts
 }
 
 export function apartmentValidationErrors(a: ApartmentDraft): ApartmentValidationErrors {

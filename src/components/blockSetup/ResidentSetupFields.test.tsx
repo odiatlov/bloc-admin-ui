@@ -4,9 +4,26 @@ import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../tests/render'
 import ResidentSetupFields from './ResidentSetupFields'
-import { apartmentValidationErrors, newApartment } from './setupDraft'
+import { apartmentValidationErrors, conflictingInvitationLanguages, newApartment, newGroup } from './setupDraft'
 
 const inviteEmailError = 'Enter a valid email address for the account invitation.'
+
+it('detects an inconsistent language for a single recipient across staircases', () => {
+  const groups = [newGroup('A'), newGroup('B')]
+  for (const group of groups) {
+    const apartment = newApartment('1')
+    apartment.addResident = true
+    apartment.resident = { ...apartment.resident, invitePerson: true, email: 'Ana@example.test' }
+    group.apartments.push(apartment)
+  }
+  const other = groups[1].apartments[0].resident
+  other.email = ' ana@example.test '
+  other.invitationLocale = 'ro'
+  expect(conflictingInvitationLanguages(groups, 'en')).toEqual(new Set(['ana@example.test']))
+  expect(conflictingInvitationLanguages(groups, 'ro').size).toBe(0)
+  other.invitePerson = false
+  expect(conflictingInvitationLanguages(groups, 'en').size).toBe(0)
+})
 
 function ResidentFieldsHarness() {
   const [value, setValue] = useState(() => newApartment().resident)

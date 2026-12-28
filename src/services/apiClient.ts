@@ -10,7 +10,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api'
 if (!API_BASE_URL.startsWith('/') || API_BASE_URL.startsWith('//')) throw new Error('Use a same-origin API URL')
 type ApiRequestOptions = RequestInit & { trustedSession?: boolean }
 let epoch = 0
-let csrf: { epoch: number; promise: Promise<string> } | undefined
+let csrf: { epoch: number; promise: Promise<string>; controller: AbortController; waiters: number } | undefined
 const pending = new Set<AbortController>()
 export const resetSessionRequests = () => {
   epoch++
@@ -37,18 +37,40 @@ const transport = async (path: string, options: RequestInit, version: number) =>
   }
 }
 const csrfToken = async (signal?: AbortSignal | null): Promise<string> => {
+  signal?.throwIfAborted()
   if (!csrf || csrf.epoch !== epoch) {
     const version = epoch
-    const promise = transport('/auth/csrf', { signal }, version).then(async response => {
+    const controller = new AbortController()
+    const promise = transport('/auth/csrf', { signal: controller.signal }, version).then(async response => {
       const payload = await response.json() as ApiResponse<{ requestToken: string }>
       assertEpoch(version)
       if (!response.ok || !payload.success || !payload.data?.requestToken) throw new ApiError('Unable to verify session', response.status)
       return payload.data.requestToken
     })
-    csrf = { epoch: version, promise }
+    csrf = { epoch: version, promise, controller, waiters: 0 }
     void promise.catch(() => { if (csrf?.promise === promise) csrf = undefined })
   }
-  return csrf.promise
+  // The token request belongs to the session. A cancelled caller must not abort another caller's check.
+  const request = csrf
+  request.waiters++
+  const cancel = () => {
+    request.waiters--
+    // StrictMode can replace a cancelled effect with a new subscriber in this same turn.
+    queueMicrotask(() => {
+      if (request.waiters !== 0 || csrf !== request) return
+      csrf = undefined
+      request.controller.abort()
+    })
+  }
+  signal?.addEventListener('abort', cancel, { once: true })
+  try {
+    const token = await request.promise
+    signal?.throwIfAborted()
+    return token
+  } finally {
+    signal?.removeEventListener('abort', cancel)
+    if (!signal?.aborted) request.waiters--
+  }
 }
 export const renewCsrf = async (signal?: AbortSignal) => { csrf = undefined; await csrfToken(signal) }
 const checkUnauthorized = (response: Response, path: string) => {
