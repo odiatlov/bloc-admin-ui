@@ -10,7 +10,7 @@ const ResidentCurrentDue = ({ summary }: { summary: ReturnType<typeof useResiden
   const data = summary.data
   return <ContentCard title={t('dashboard.resident.currentDue')}>
     {summary.loading ? <LoadingState variant="compact" label={t('finance.billing.loading')} />
-      : summary.error ? <LoadErrorState onRetry={summary.refresh} helperText={t('residentFinance.summaryError')} />
+      : summary.error ? <LoadErrorState onRetry={summary.refresh} helperText={t(summary.timedOut ? 'loadErrorState.timeout' : 'residentFinance.summaryError')} />
         : data ? <>
           <Typography variant="h5">{new Intl.NumberFormat(i18n.language, { style: 'currency', currency: data.currency }).format(data.currentAmountDue)}</Typography>
           <Typography variant="body2" color="text.secondary">{t(data.totalBillCount ? 'residentFinance.unpaidCount' : 'residentFinance.noPublishedBills', { count: data.unpaidBillCount })}</Typography>

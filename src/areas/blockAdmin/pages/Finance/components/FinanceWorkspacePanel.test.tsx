@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { residentContext } from '../../../../../../tests/financeFixtures'
 import { renderWithProviders } from '../../../../../../tests/render'
 import { RoleContext } from '../../../../../contexts/RoleContext'
+import { ApiError } from '../../../../../services/apiClient'
 import { financeApi } from '../../../../../services/financeApi'
 import { waterReadingsApi } from '../../../../../services/waterReadingsApi'
 import type { FinanceBlock, FinanceWorkspace } from '../../../../../types/finance'
@@ -102,10 +103,13 @@ describe('finance month availability', () => {
     await waitFor(() => expect(financeApi.workspace).toHaveBeenCalledWith(blocks[0].id, 2026, 8, expect.any(AbortSignal)))
   })
 
-  it('keeps settings failures separate from an empty workspace and retries', async () => {
-    vi.mocked(waterReadingsApi.getBlockSettings).mockRejectedValueOnce(new Error('Settings offline'))
+  it.each([
+    [new Error('Settings offline'), 'Settings offline'],
+    [new ApiError('Request timed out', 408, 'REQUEST_TIMEOUT'), 'The request timed out. Please try again.'],
+  ] as const)('keeps settings failures separate from an empty workspace and retries (%s)', async (error, message) => {
+    vi.mocked(waterReadingsApi.getBlockSettings).mockRejectedValueOnce(error)
     renderPanel()
-    expect(await screen.findByText('Settings offline')).toBeVisible()
+    expect(await screen.findByText(message)).toBeVisible()
     expect(financeApi.workspace).not.toHaveBeenCalled()
     await userEvent.setup().click(screen.getByRole('button', { name: /retry/i }))
     await screen.findByRole('button', { name: 'Edit monthly expenses' })

@@ -1,8 +1,11 @@
-import { ApiError, apiGet, apiPost, renewCsrf, resetSessionRequests } from './apiClient'
+import { ApiError, apiGet, apiPost, apiPut, renewCsrf, resetSessionRequests } from './apiClient'
+import type { AccountLanguage } from '../i18n/accountLanguage'
 import type { MockAccount } from '../types/apartment'
 type SessionAccount = Omit<MockAccount, 'token'>
 export const authApi = {
   me: async () => ({ ...await apiGet<SessionAccount>('/auth/me'), token: '' }),
+  setPreferredLanguage: (preferredLanguage: AccountLanguage) =>
+    apiPut<{ preferredLanguage: AccountLanguage }, AccountLanguage>('/auth/me/language', { preferredLanguage }),
   login: async (email: string, password: string) => {
     resetSessionRequests()
     await apiPost('/auth/login', { email, password })

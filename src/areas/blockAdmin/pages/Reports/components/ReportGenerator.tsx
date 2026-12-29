@@ -39,22 +39,20 @@ const ReportGenerator: React.FC = () => {
   )
 
   React.useEffect(() => {
-    let isMounted = true
+    const abort = new AbortController()
 
     const loadApartments = async () => {
       try {
-        const nextApartments = await apartmentsApi.getAll()
-        if (isMounted) setApartmentState({ identity, data: nextApartments, error: null })
-      } catch (error) {
-        if (isMounted) setApartmentState({ identity, data: [], error: error instanceof Error ? error.message : t('finance.billing.statisticsUnavailable') })
+        const nextApartments = await apartmentsApi.getAll(abort.signal)
+        if (!abort.signal.aborted) setApartmentState({ identity, data: nextApartments, error: null })
+      } catch {
+        if (!abort.signal.aborted) setApartmentState({ identity, data: [], error: t('finance.billing.statisticsUnavailable') })
       }
     }
 
     void loadApartments()
 
-    return () => {
-      isMounted = false
-    }
+    return () => abort.abort()
   }, [identity, t])
 
   const surfaceTotal = React.useMemo(() => {

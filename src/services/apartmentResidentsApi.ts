@@ -6,8 +6,8 @@ import type {
 import { apiDelete, apiGet, apiPatch, apiPost } from './apiClient'
 
 export const apartmentResidentsApi = {
-  getByApartment: (apartmentId: string) =>
-    apiGet<ApartmentResidentResponse[]>(`/apartments/${apartmentId}/residents`),
+  getByApartment: (apartmentId: string, signal?: AbortSignal) =>
+    apiGet<ApartmentResidentResponse[]>(`/apartments/${apartmentId}/residents`, signal),
   create: (apartmentId: string, request: CreateApartmentResidentRequest) =>
     apiPost<CreateApartmentResidentRequest, ApartmentResidentResponse>(`/apartments/${apartmentId}/residents`, request),
   update: (apartmentId: string, linkId: string, request: UpdateApartmentResidentRequest) =>

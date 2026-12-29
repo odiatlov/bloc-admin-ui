@@ -563,6 +563,7 @@
     }
   },
   "loadErrorState": {
+    "timeout": "The request timed out. Please try again.",
     "headline": "The information is unavailable",
     "helperText": "The information could not be loaded. Please try again.",
     "retry": "Retry",
@@ -2036,7 +2037,8 @@
       "blockName": "Block name",
       "name": "Name",
       "email": "Email",
-      "language": "Language",
+      "language": "Default language",
+      "languageSaveFailed": "Could not save your default language. Please try again.",
       "blocks": "Blocks",
       "currency": "Currency",
       "deadline": "Payment deadline day",

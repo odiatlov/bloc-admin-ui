@@ -48,7 +48,7 @@ describe('consumption period bounds', () => {
     await waitFor(() => expect(screen.getByLabelText('State')).toHaveTextContent('Ready'))
     expect(screen.getByLabelText('Period')).toHaveTextContent('2026-10')
     expect(screen.getByLabelText('Last month')).toHaveTextContent('2026-10')
-    expect(load).toHaveBeenCalledWith(2026, 10, 'Admin')
+    expect(load).toHaveBeenCalledWith(2026, 10, 'Admin', expect.any(AbortSignal))
     expect(load.mock.calls.every(([year, month]) => year === 2026 && month === 10)).toBe(true)
   })
 

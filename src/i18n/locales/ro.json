@@ -569,6 +569,7 @@
                                        }
                    },
     "loadErrorState":  {
+                           "timeout":  "Solicitarea a durat prea mult. Încearcă din nou.",
                            "headline":  "Informațiile nu sunt disponibile",
                            "helperText":  "Informațiile nu au putut fi încărcate. Încercați din nou.",
                            "retry":  "Reîncearcă",
@@ -1767,7 +1768,8 @@
                                     "blockName":  "Nume bloc",
                                     "name":  "Nume",
                                     "email":  "Email",
-                                    "language":  "Limba",
+                                    "language":  "Limba prestabilită",
+                                    "languageSaveFailed":  "Nu s-a putut salva limba prestabilită. Încearcă din nou.",
                                     "blocks":  "Blocuri",
                                     "currency":  "Monedă",
                                     "deadline":  "Zi scadentă plată",

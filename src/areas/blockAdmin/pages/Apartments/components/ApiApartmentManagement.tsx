@@ -106,7 +106,8 @@ const ApiApartmentManagement: React.FC<ApiApartmentManagementProps> = ({ hideSco
   const [isDeletingApartment, setIsDeletingApartment] = React.useState(false)
   const [isLoadingApartmentResidents, setIsLoadingApartmentResidents] = React.useState(false)
   const [apartmentResidentsError, setApartmentResidentsError] = React.useState(false)
-  const apartmentResidentsRequest = React.useRef(0)
+  const apartmentResidentsRequest = React.useRef<AbortController | null>(null)
+  const waterConfigRequest = React.useRef<AbortController | null>(null)
   const [removingResident, setRemovingResident] = React.useState<ApartmentResidentResponse | null>(null)
   const [isRemovingResident, setIsRemovingResident] = React.useState(false)
   const [removeResidentError, setRemoveResidentError] = React.useState<string | null>(null)
@@ -172,28 +173,38 @@ const ApiApartmentManagement: React.FC<ApiApartmentManagementProps> = ({ hideSco
   }, [loadData])
 
   const loadApartmentResidents = React.useCallback(async (apartmentId: string) => {
-    const request = ++apartmentResidentsRequest.current
+    apartmentResidentsRequest.current?.abort()
+    const request = new AbortController()
+    apartmentResidentsRequest.current = request
     setIsLoadingApartmentResidents(true)
     setApartmentResidentsError(false)
 
     try {
-      const links = await apartmentResidentsApi.getByApartment(apartmentId)
-      if (request === apartmentResidentsRequest.current) setApartmentResidentLinks(links)
+      const links = await apartmentResidentsApi.getByApartment(apartmentId, request.signal)
+      if (!request.signal.aborted) setApartmentResidentLinks(links)
     } catch {
-      if (request === apartmentResidentsRequest.current) setApartmentResidentsError(true)
+      if (!request.signal.aborted) setApartmentResidentsError(true)
     } finally {
-      if (request === apartmentResidentsRequest.current) setIsLoadingApartmentResidents(false)
+      if (!request.signal.aborted) setIsLoadingApartmentResidents(false)
     }
   }, [])
 
-  React.useEffect(() => () => { apartmentResidentsRequest.current += 1 }, [])
+  const cancelDrawerReads = React.useCallback(() => {
+    apartmentResidentsRequest.current?.abort()
+    waterConfigRequest.current?.abort()
+  }, [])
+  React.useEffect(() => cancelDrawerReads, [cancelDrawerReads])
 
   const loadWaterConfiguration = React.useCallback(async (apartmentId: string) => {
+    waterConfigRequest.current?.abort()
+    const request = new AbortController()
+    waterConfigRequest.current = request
     setIsLoadingWaterConfig(true)
     setWaterConfigError(null)
 
     try {
-      const configuration = await waterReadingsApi.getApartmentConfiguration(apartmentId)
+      const configuration = await waterReadingsApi.getApartmentConfiguration(apartmentId, request.signal)
+      if (request.signal.aborted) return
       setForm((value) => ({ ...value, hasBoiler: configuration.hasBoiler }))
       setWaterZones(configuration.zones.map((zone, index) => ({
         id: `${zone.locationType}-${zone.name}-${index}`,
@@ -203,10 +214,11 @@ const ApiApartmentManagement: React.FC<ApiApartmentManagementProps> = ({ hideSco
         hotWaterCount: configuration.hasBoiler ? 0 : zone.hotWaterCount,
       })))
     } catch (nextError) {
+      if (request.signal.aborted) return
       setWaterZones([])
       setWaterConfigError(nextError instanceof Error ? nextError.message : 'Unable to load water index configuration')
     } finally {
-      setIsLoadingWaterConfig(false)
+      if (!request.signal.aborted) setIsLoadingWaterConfig(false)
     }
   }, [])
 
@@ -357,7 +369,8 @@ const ApiApartmentManagement: React.FC<ApiApartmentManagementProps> = ({ hideSco
     setAdditionalResident(null)
     setAssignmentError(null)
     setEditingApartment(null)
-    apartmentResidentsRequest.current += 1
+    cancelDrawerReads()
+    setIsLoadingWaterConfig(false)
     setIsLoadingApartmentResidents(false)
     setApartmentResidentsError(false)
     setApartmentResidentLinks([])

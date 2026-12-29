@@ -13,6 +13,7 @@ import MenuIcon from '@mui/icons-material/Menu'
 import SecurityIcon from '@mui/icons-material/Security'
 import { useNavigate } from 'react-router-dom'
 import { RoleContext } from '../../../contexts/RoleContext'
+import { accountLanguage, accountLanguages } from '../../../i18n/accountLanguage'
 import { useTranslation } from 'react-i18next'
 import type { AuthRole } from '../../../types/apartment'
 
@@ -35,29 +36,6 @@ const Topbar: React.FC<Props> = ({
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
 
-  const [language, setLanguage] = React.useState<string>(() => {
-    const saved = typeof window !== 'undefined' ? localStorage.getItem('appLanguage') : null
-    return saved || i18n.language || 'en'
-  })
-
-  React.useEffect(() => {
-    const saved = typeof window !== 'undefined' ? localStorage.getItem('appLanguage') : null
-    if (saved && saved !== i18n.language) {
-      i18n.changeLanguage(saved)
-    }
-  }, [i18n])
-
-  const handleLanguageChange = (e: SelectChangeEvent<string>) => {
-    const lang = e.target.value
-    setLanguage(lang)
-    i18n.changeLanguage(lang)
-    try {
-      localStorage.setItem('appLanguage', lang)
-    } catch {
-      // ignore
-    }
-  }
-
   const roleLabel = (value: AuthRole) => {
     if (value === 'None') return t('persons.roles.none')
     if (value === 'Admin') return t('layout.topbar.role.admin')
@@ -68,6 +46,7 @@ const Topbar: React.FC<Props> = ({
 
   const handleRoleChange = (e: SelectChangeEvent<string>) => {
     const nextRole = e.target.value as AuthRole
+    if (nextRole === role || !account.roles.includes(nextRole)) return
     setRole(nextRole)
     navigate(nextRole === 'SuperAdmin' ? '/superadmin/dashboard' : '/admin/dashboard')
   }
@@ -116,12 +95,12 @@ const Topbar: React.FC<Props> = ({
         </IconButton>
         </IconButtonTooltip>
 
-          <FormControl variant="standard" sx={{ minWidth: 0, width: 72, flexShrink: 0 }}>
-            <Select value={language} onChange={handleLanguageChange} inputProps={{ 'aria-label': 'language-select' }}>
-              <MenuItem value="en">EN</MenuItem>
-              <MenuItem value="ro">RO</MenuItem>
-            </Select>
-          </FormControl>
+        <FormControl variant="standard" sx={{ minWidth: 0, width: 72, flexShrink: 0 }}>
+          <Select value={accountLanguage(i18n.language)} onChange={event => { void i18n.changeLanguage(event.target.value) }}
+            inputProps={{ 'aria-label': 'language-select' }}>
+            {accountLanguages.map(code => <MenuItem key={code} value={code} lang={code}>{code.toUpperCase()}</MenuItem>)}
+          </Select>
+        </FormControl>
 
       </Toolbar>
     </AppBar>

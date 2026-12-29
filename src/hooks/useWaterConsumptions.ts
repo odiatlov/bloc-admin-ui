@@ -35,13 +35,13 @@ export const useWaterConsumptions = ({ registeredPeriodsOnly = false, submission
     (registeredPeriodsOnly && !availablePeriods.includes(period)) || (minimumPeriod !== null && minimumPeriod <= maximumPeriod && period < minimumPeriod))
 
   React.useEffect(() => {
-    let cancelled = false
+    const controller = new AbortController()
     const load = async () => {
       try {
         const [year, month] = period === 'all' ? [null, null] : period.split('-').map(Number)
         const report = role === 'Admin' || role === 'Censor'
-          ? await waterReadingsApi.getConsumptions(year, month, role) : { blocks: [], rows: [] }
-        if (!cancelled) {
+          ? await waterReadingsApi.getConsumptions(year, month, role, controller.signal) : { blocks: [], rows: [] }
+        if (!controller.signal.aborted) {
           const selectedBlock = selection.scope === scope ? selection.blockId : 'all'
           const minimum = submissionPeriodsOnly ? getConsumptionStart(includeBaselinePeriod ? withBaselinePeriods(report.blocks) : report.blocks, selectedBlock) : null
           if (minimum && minimum <= maximumPeriod && period < minimum) setPeriod(minimum)
@@ -50,12 +50,12 @@ export const useWaterConsumptions = ({ registeredPeriodsOnly = false, submission
           setResult({ key, report, error: null })
         }
       } catch (error) {
-        if (!cancelled) setResult({ key, report: { blocks: [], rows: [] }, error: error instanceof Error ? error.message : 'Unable to load consumption.' })
+        if (!controller.signal.aborted) setResult({ key, report: { blocks: [], rows: [] }, error: error instanceof Error ? error.message : 'Unable to load consumption.' })
       }
     }
     if (!accountsLoading && !accountsError) void load()
-    return () => { cancelled = true }
-  }, [accountsError, accountsLoading, key, period, maximumPeriod, role, registeredPeriodsOnly, submissionPeriodsOnly, includeBaselinePeriod, scope, selection.scope, selection.blockId])
+    return () => controller.abort()
+  }, [accountsError, accountsLoading, key, period, maximumPeriod, role, registeredPeriodsOnly, submissionPeriodsOnly, includeBaselinePeriod, scope, selection.scope, selection.blockId, setPeriod])
 
   return {
     blocks, availablePeriods, minimumPeriod, maximumPeriod, blockFilter, setBlockFilter: (blockId: string) => {

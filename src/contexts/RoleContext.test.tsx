@@ -1,7 +1,7 @@
 import React from 'react'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../tests/render'
 import { authApi } from '../services/authApi'
 import { ApiError } from '../services/apiClient'
@@ -30,7 +30,82 @@ const renderLogoutFlow = () => renderWithProviders(
   </MemoryRouter>,
 )
 beforeEach(() => { vi.resetAllMocks(); localStorage.clear(); vi.mocked(authApi.logout).mockResolvedValue() })
+afterEach(() => vi.unstubAllGlobals())
 describe('session restoration', () => {
+  it('restarts an interrupted session check when switching roles and ignores its late cancellation', async () => {
+    const user = { ...account, roles: ['Admin', 'Resident'] as ('Admin' | 'Resident')[], defaultRole: 'Admin' as const }
+    let cancel!: () => void
+    vi.mocked(authApi.me).mockResolvedValueOnce(user)
+      .mockImplementationOnce(() => new Promise((_, reject) => {
+        cancel = () => reject(new DOMException('role', 'AbortError'))
+      })).mockResolvedValue(user)
+    function Roles() {
+      const state = React.useContext(RoleContext)
+      return <>
+        <button onClick={state.refreshAccounts}>Refresh</button>
+        <button onClick={() => state.setRole('Resident')}>Switch</button>
+        <span>{state.accountsLoading ? 'checking' : state.account.name + '-' + state.role}</span>
+      </>
+    }
+    renderWithProviders(<RoleProvider><Roles /></RoleProvider>)
+    await screen.findByText('Pilot-Admin')
+    const actions = userEvent.setup()
+    await actions.click(screen.getByText('Refresh'))
+    expect(screen.getByText('checking')).toBeVisible()
+    await actions.click(screen.getByText('Switch'))
+    await act(async () => cancel())
+    expect(authApi.me).toHaveBeenCalledTimes(3)
+    expect(screen.getByText('Pilot-Resident')).toBeVisible()
+  })
+
+  it('discards the previous role and private filters if a refresh discovers a different account', async () => {
+    vi.mocked(authApi.me).mockResolvedValueOnce({ ...account, roles: ['Admin'], defaultRole: 'Admin' })
+      .mockResolvedValueOnce({ ...account, id: 'other', name: 'Other', roles: ['Admin', 'Resident'], defaultRole: 'Resident' })
+    function Session() {
+      const state = React.useContext(RoleContext)
+      return <button onClick={state.refreshAccounts}>{state.account.name}-{state.role}</button>
+    }
+    renderWithProviders(<RoleProvider><Session /></RoleProvider>)
+    const refresh = await screen.findByText('Pilot-Admin')
+    const key = JSON.stringify(['page-filters-v1', account.id, 'Admin', '/admin/dashboard', 'block'])
+    sessionStorage.setItem(key, '"private"')
+    await userEvent.setup().click(refresh)
+    expect(await screen.findByText('Other-Resident')).toBeVisible()
+    expect(sessionStorage.getItem(key)).toBeNull()
+  })
+
+  it('processes a session change once across both transports and still accepts a distinct change', async () => {
+    let receive!: (event: { data: string }) => void
+    vi.stubGlobal('BroadcastChannel', class {
+      set onmessage(handler: typeof receive) { receive = handler }
+      close() {}
+    })
+    vi.mocked(authApi.me).mockResolvedValue(account)
+    render()
+    await screen.findByText('Pilot')
+    const storage = (id: string) => window.dispatchEvent(new StorageEvent('storage',
+      { key: 'blocadmin:session-change', newValue: id }))
+    await act(async () => { receive({ data: 'first' }); storage('first') })
+    expect(authApi.me).toHaveBeenCalledTimes(2)
+    await act(async () => { storage('second'); receive({ data: 'second' }); storage('first') })
+    expect(authApi.me).toHaveBeenCalledTimes(3)
+    expect(screen.getByTestId('session')).toHaveTextContent('Pilot')
+  })
+
+  it('resets the role scope only on a real role transition without signing out other tabs', async () => {
+    vi.mocked(authApi.me).mockResolvedValue({ ...account, roles: ['Admin', 'Resident'], defaultRole: 'Admin' })
+    function Roles() {
+      const state = React.useContext(RoleContext)
+      return <button onClick={() => state.setRole('Resident')}>{state.role}-{state.token}</button>
+    }
+    renderWithProviders(<RoleProvider><Roles /></RoleProvider>)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Admin-0' }))
+    await user.click(screen.getByRole('button', { name: 'Resident-1' }))
+    expect(screen.getByRole('button', { name: 'Resident-1' })).toBeVisible()
+    expect(localStorage.getItem('blocadmin:session-change')).toBeNull()
+    expect(authApi.me).toHaveBeenCalledOnce()
+  })
   it('does not authenticate from saved account selections and waits for me', async () => {
     localStorage.setItem('mockJwt', 'forged')
     let resolve!: (value: typeof account) => void

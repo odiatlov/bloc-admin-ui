@@ -116,14 +116,20 @@ describe('apartment drawer resident loading', () => {
   it('ignores a late failure from the previously closed drawer', async () => {
     const user = userEvent.setup()
     let finish!: (value: Response) => void
+    let finishWater!: (value: Response) => void
     getResidents.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+    getWaterConfiguration.mockReturnValueOnce(new Promise(resolve => { finishWater = resolve }))
     renderPage()
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     await waitFor(() => expect(getResidents).toHaveBeenCalledOnce())
+    const pending = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes(`/apartments/${apartmentId}/`))
+    expect(pending).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'Back' }))
+    for (const [, init] of pending) expect(init?.signal?.aborted).toBe(true)
     await user.click(await screen.findByRole('button', { name: 'Edit' }))
     expect(await screen.findByRole('tab', { name: 'Assigned resident (1)' })).toBeVisible()
-    await act(async () => { finish(response(null, 404)); await Promise.resolve() })
+    expect(getWaterConfiguration).toHaveBeenCalledTimes(2)
+    await act(async () => { finish(response(null, 404)); finishWater(response(null, 404)) })
     expect(screen.queryByText('Assigned residents could not be loaded. Retry before changing this apartment or its assignments.')).not.toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Assigned resident (1)' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()

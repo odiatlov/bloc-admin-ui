@@ -16,6 +16,7 @@ import LoadingState from '../../../../../components/shared/LoadingState'
 import ResponsiveDataView, { type DataColumn } from '../../../../../components/shared/ResponsiveDataView'
 import { useFinanceBlocks, useFinanceIdentity } from '../../../../../hooks/useFinanceWorkspace'
 import { financeApi } from '../../../../../services/financeApi'
+import { isRequestTimeout } from '../../../../../services/apiClient'
 import type { FinanceReportSummary } from '../../../../../types/finance'
 import { getCurrentReadingPeriod } from '../../../../../utils/readingPeriods'
 import FinanceExportDialog from './FinanceExportDialog'
@@ -45,7 +46,10 @@ const GeneratedReportsList: React.FC = () => {
     const [year, month] = period.split('-').map(Number)
     financeApi.reports({ blockId, ...(year && month ? { year, month } : {}), includeHistory: history, pageNumber: page }, abort.signal).then((result) => {
       if (!abort.signal.aborted) setState({ key, rows: result.items, count: result.totalCount, error: null })
-    }).catch((error) => { if (!abort.signal.aborted) setState({ key, rows: [], count: 0, error: error.message }) })
+    }).catch((error: unknown) => {
+      if (!abort.signal.aborted) setState({ key, rows: [], count: 0,
+        error: isRequestTimeout(error) ? 'loadErrorState.timeout' : 'loadErrorState.helperText' })
+    })
     return () => abort.abort()
   }, [blockId, history, key, page, period])
   const columns: DataColumn<FinanceReportSummary>[] = [
@@ -75,7 +79,7 @@ const GeneratedReportsList: React.FC = () => {
     {blocks.error && <Alert severity="warning">{blocks.error}</Alert>}
     {exportId && <FinanceExportDialog key={`${identity}:${exportId}`} reportId={exportId} onClose={() => setExportId(null)} />}
     {!current ? <LoadingState label={t('finance.billing.loading')} />
-      : current.error ? <LoadErrorState helperText={current.error} onRetry={() => setRetry((value) => value + 1)} />
+      : current.error ? <LoadErrorState helperText={t(current.error)} onRetry={() => setRetry((value) => value + 1)} />
         : <ResponsiveDataView paginationId="generated-maintenance-reports" paginationResetKey={`${identity}:${blockId}:${period}:${history}`} rows={current.rows} columns={columns} getRowId={(row) => row.id} ariaLabel={t('finance.billing.generatedReports')} serverPagination={{ page, totalCount: current.count, onPageChange: setPage }} emptyState={<EmptyState headline={t('finance.billing.noReports')} helperText={t('finance.billing.noReportsHelp')} actionLabel={t('finance.billing.prepareMonth')} actionTo="/admin/finance" />} />}
   </Box>
 }

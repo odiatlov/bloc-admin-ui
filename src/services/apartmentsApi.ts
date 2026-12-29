@@ -2,7 +2,7 @@ import type { ApartmentResponse, CreateApartmentRequest, UpdateApartmentRequest 
 import { apiDelete, apiGet, apiPatch, apiPost } from './apiClient'
 
 export const apartmentsApi = {
-  getAll: () => apiGet<ApartmentResponse[]>('/apartments'),
+  getAll: (signal?: AbortSignal) => apiGet<ApartmentResponse[]>('/apartments', signal),
   getByBlock: (blockId: string) => apiGet<ApartmentResponse[]>(`/blocks/${blockId}/apartments`),
   getByStaircase: (staircaseId: string) => apiGet<ApartmentResponse[]>(`/staircases/${staircaseId}/apartments`),
   create: (request: CreateApartmentRequest) =>

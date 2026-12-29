@@ -7,12 +7,13 @@ type Props = {
   onChange: (language: AccountLanguage) => void
   disabled?: boolean
   setup?: boolean
+  label?: string
 }
 
-export default function AccountLanguageSelect({ value, onChange, disabled, setup = false }: Props) {
+export default function AccountLanguageSelect({ value, onChange, disabled, setup = false, label }: Props) {
   const { t } = useTranslation()
   return <TextField select size="small" fullWidth={!setup} disabled={disabled}
-    label={setup ? t('layout.topbar.language', { lng: value }) : t('onboarding.invitationLanguage')}
+    label={label ?? (setup ? t('layout.topbar.language', { lng: value }) : t('onboarding.invitationLanguage'))}
     value={value} onChange={event => onChange(accountLanguage(event.target.value))}
     sx={setup ? { minWidth: 112 } : { gridColumn: '1 / -1' }}>
     {accountLanguages.map(code => (
