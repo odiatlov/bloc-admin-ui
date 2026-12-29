@@ -54,8 +54,11 @@ export const useResidentWaterIndex = () => {
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
+  const pending = React.useRef<AbortController | null>(null)
   const load = React.useCallback(async () => {
+    pending.current?.abort()
     if (!account.personId) {
+      setLoading(false)
       setResident(null)
       setMeters([])
       setRows([])
@@ -65,23 +68,37 @@ export const useResidentWaterIndex = () => {
       return
     }
 
+    const request = new AbortController()
+    pending.current = request
+    const { signal } = request
     setLoading(true)
     setError(null)
 
     try {
-      const nextResident = await personsApi.getById(account.personId)
+      const nextResident = await personsApi.getById(account.personId, signal)
+      signal.throwIfAborted()
       const apartmentIds = new Set(nextResident.apartments.map((apartment) => apartment.apartmentId))
       const blockIds = Array.from(new Set(nextResident.apartments.map((apartment) => apartment.blockId)))
-      const settings = await Promise.all(blockIds.map((blockId) => waterReadingsApi.getBlockSettings(blockId)))
+      const settings = await Promise.all(blockIds.map((blockId) => waterReadingsApi.getBlockSettings(blockId, signal)))
+      signal.throwIfAborted()
       const configuredPeriods = buildConfiguredPeriods(settings)
       const configuredBlockIds = new Set(configuredPeriods.map((period) => period.blockId))
       const configurations = await Promise.all(
-        nextResident.apartments.map((apartment) => waterReadingsApi.getApartmentConfiguration(apartment.apartmentId)),
+        nextResident.apartments.map((apartment) => waterReadingsApi.getApartmentConfiguration(apartment.apartmentId, signal)),
       )
+      signal.throwIfAborted()
       const nextMeters = configurations.flatMap(configuration => configuration.meters).filter((meter) => meter.isActive)
-      const readings = (await Promise.all(
-        configuredPeriods.map((period) => waterReadingsApi.getReadingsByBlock(period.blockId, period.year, period.month)),
-      )).flat().filter((reading) => apartmentIds.has(reading.apartmentId))
+      // Bound the concurrent monthly reads so navigation can stop a long history early.
+      const readings = []
+      const batchSize = 4
+      for (let offset = 0; offset < configuredPeriods.length; offset += batchSize) {
+        const batch = await Promise.all(configuredPeriods.slice(offset, offset + batchSize)
+          .map(period => waterReadingsApi.getReadingsByBlock(period.blockId, period.year, period.month, signal)))
+        signal.throwIfAborted()
+        for (const month of batch) {
+          for (const reading of month) if (apartmentIds.has(reading.apartmentId)) readings.push(reading)
+        }
+      }
       const readingsByMeterPeriod = new Map(readings.map((reading) => [
         `${reading.apartmentWaterMeterId}-${toPeriodKey(reading.year, reading.month)}`,
         reading,
@@ -129,6 +146,8 @@ export const useResidentWaterIndex = () => {
           }
         })))
     } catch (nextError) {
+      if (signal.aborted) return
+      request.abort()
       setResident(null)
       setMeters([])
       setRows([])
@@ -136,7 +155,7 @@ export const useResidentWaterIndex = () => {
       setReadingEligibility({})
       setError(nextError instanceof Error ? nextError.message : 'Water index data could not be loaded.')
     } finally {
-      setLoading(false)
+      if (pending.current === request) setLoading(false)
     }
   }, [account.personId])
 
@@ -145,7 +164,11 @@ export const useResidentWaterIndex = () => {
       void load()
     }, 0)
 
-    return () => window.clearTimeout(timeoutId)
+    return () => {
+      window.clearTimeout(timeoutId)
+      pending.current?.abort()
+      pending.current = null
+    }
   }, [load])
 
   return {

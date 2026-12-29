@@ -54,7 +54,7 @@ export function BillCostDialog({ detail, loading, error, onRetry, onClose, onCon
     onConfirm={onContinue} confirmLabel={t('resident.bills.payBill')} confirmStartIcon={<PaymentsOutlinedIcon />} confirmDisabled={!payable}
     dialogContentSx={{ pt: '8px !important' }}>
     {loading ? <LoadingState label={t('finance.billing.loading')} /> : error
-      ? <LoadErrorState helperText={t('residentFinance.billError')} onRetry={onRetry} />
+      ? <LoadErrorState helperText={error} onRetry={onRetry} />
       : detail && <BillCostSummary detail={detail} />}
   </AppDialog>
 }
@@ -92,7 +92,7 @@ export function BillPaymentMethodDialog({ detail, loading, error, onRetry, onClo
     confirmDisabled={!payable} confirmLabel={t('billPayments.sendCashRequest')}
     dialogContentSx={{ pt: '8px !important' }} contentSx={{ display: 'grid', gap: 2 }}>
     {loading ? <LoadingState label={t('finance.billing.loading')} /> : error
-      ? <LoadErrorState helperText={t('residentFinance.billError')} onRetry={onRetry} />
+      ? <LoadErrorState helperText={error} onRetry={onRetry} />
       : bill && <Typography color="text.secondary">{bill.reference} · {new Intl.NumberFormat(i18n.language,
         { style: 'currency', currency: bill.currency }).format(bill.remainingAmount)}</Typography>}
     <IconOptionCards label={t('billPayments.chooseMethod')} value="cash" disabled={pending}

@@ -3,7 +3,7 @@ import { apiDelete, apiGet, apiPatch, apiPost } from './apiClient'
 
 export const personsApi = {
   getAll: () => apiGet<PersonResponse[]>('/persons'),
-  getById: (id: string) => apiGet<PersonResponse>(`/persons/${id}`),
+  getById: (id: string, signal?: AbortSignal) => apiGet<PersonResponse>(`/persons/${id}`, signal),
   create: (request: CreatePersonRequest) =>
     apiPost<CreatePersonRequest, PersonResponse>('/persons', request),
   update: (id: string, request: UpdatePersonRequest) =>

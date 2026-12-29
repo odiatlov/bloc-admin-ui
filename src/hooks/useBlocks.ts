@@ -13,7 +13,7 @@ export const useBlocks = ({ enabled = true, filterSearch = true }: UseBlocksOpti
   const { account, role } = React.useContext(RoleContext)
   const scopeKey = `${account.id}:${role}`
   const [loadedScope, setLoadedScope] = React.useState(scopeKey)
-  const requestSequence = React.useRef(0)
+  const pending = React.useRef<AbortController | null>(null)
   const [blocks, setBlocks] = React.useState<BlockOverview[]>([])
   const [error, setError] = React.useState<string | null>(null)
   const [isLoading, setIsLoading] = React.useState(enabled)
@@ -26,23 +26,25 @@ export const useBlocks = ({ enabled = true, filterSearch = true }: UseBlocksOpti
       return true
     }
 
-    const sequence = ++requestSequence.current
+    pending.current?.abort()
+    const request = new AbortController()
+    pending.current = request
     setLoadedScope(scopeKey)
     setIsLoading(true)
     setError(null)
     setBlocks([])
 
     try {
-      const nextBlocks = await fetchBlockOverview(role)
-      if (sequence !== requestSequence.current) return false
+      const nextBlocks = await fetchBlockOverview(role, request.signal)
+      if (request.signal.aborted) return false
       setBlocks(nextBlocks)
       return true
     } catch (nextError) {
-      if (sequence !== requestSequence.current) return false
+      if (request.signal.aborted) return false
       setError(nextError instanceof Error ? nextError.message : 'Unable to load blocks')
       return false
     } finally {
-      if (sequence === requestSequence.current) setIsLoading(false)
+      if (!request.signal.aborted) setIsLoading(false)
     }
   }, [enabled, scopeKey, role])
 
@@ -51,7 +53,7 @@ export const useBlocks = ({ enabled = true, filterSearch = true }: UseBlocksOpti
       void loadBlocks()
     }, 0)
 
-    return () => { window.clearTimeout(timer); requestSequence.current += 1 }
+    return () => { window.clearTimeout(timer); pending.current?.abort() }
   }, [loadBlocks])
 
   const scopedBlocks = React.useMemo(() => {

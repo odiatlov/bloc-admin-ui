@@ -91,7 +91,9 @@ const ResidentDashboard: React.FC = () => {
     occurredAt: item.occurredAt,
   }))
 
+  const pending = React.useRef<AbortController | null>(null)
   const loadResidentApartments = React.useCallback(async () => {
+    pending.current?.abort()
     if (!account.personId) {
       setDatabaseResident(null)
       setDatabaseBlocks([])
@@ -100,20 +102,26 @@ const ResidentDashboard: React.FC = () => {
       return
     }
 
+    const request = new AbortController()
+    pending.current = request
+    const { signal } = request
     setIsApartmentsLoading(true)
     setApartmentsError(null)
 
     try {
       const [nextResident, nextBlocks] = await Promise.all([
-        personsApi.getById(account.personId),
-        blocksApi.getOverview(),
+        personsApi.getById(account.personId, signal),
+        blocksApi.getOverview(undefined, signal),
       ])
+      signal.throwIfAborted()
       setDatabaseResident(nextResident)
       setDatabaseBlocks(nextBlocks)
     } catch (nextError) {
+      if (signal.aborted) return
+      request.abort()
       setApartmentsError(nextError instanceof Error ? nextError.message : 'Unable to load apartments')
     } finally {
-      setIsApartmentsLoading(false)
+      if (pending.current === request) setIsApartmentsLoading(false)
     }
   }, [account.personId])
 
@@ -122,7 +130,11 @@ const ResidentDashboard: React.FC = () => {
       void loadResidentApartments()
     }, 0)
 
-    return () => window.clearTimeout(timeoutId)
+    return () => {
+      window.clearTimeout(timeoutId)
+      pending.current?.abort()
+      pending.current = null
+    }
   }, [loadResidentApartments])
 
   const blocksById = React.useMemo(

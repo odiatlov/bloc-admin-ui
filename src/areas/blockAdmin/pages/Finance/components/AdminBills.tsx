@@ -16,8 +16,9 @@ import PageHeader from '../../../../../components/shared/PageHeader'
 import ResponsiveDataView, { type DataColumn } from '../../../../../components/shared/ResponsiveDataView'
 import SearchField from '../../../../../components/shared/SearchField'
 import { useFinanceActionScope, useFinanceBlocks, useFinanceIdentity } from '../../../../../hooks/useFinanceWorkspace'
+import { useFinanceFocus } from '../../../../../hooks/useFinanceFocus'
 import { usePageFilter } from '../../../../../hooks/usePageFilter'
-import { ApiError } from '../../../../../services/apiClient'
+import { ApiError, isRequestTimeout } from '../../../../../services/apiClient'
 import { financeBillsApi, type FinanceBillItem, type FinanceBillList } from '../../../../../services/financeBillsApi'
 import { reviewRequestIdentity } from '../../../../../services/financeReviewRequests'
 import type { ResidentBillSummary } from '../../../../../types/finance'
@@ -36,8 +37,8 @@ function AdminBillList() {
   const [filters, setFilters] = usePageFilter('adminBills.filters', { blockId: '', staircaseId: '', period: '', search: '' })
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
-  const [state, setState] = useState<{ key: string; data?: FinanceBillList; error?: boolean }>()
-  const [months, setMonths] = useState<{ key: string; values: string[]; error?: boolean }>()
+  const [state, setState] = useState<{ key: string; revision: number; settledAt: number; data?: FinanceBillList; error?: boolean; timedOut?: boolean }>()
+  const [months, setMonths] = useState<{ key: string; revision: number; values: string[]; error?: boolean }>()
   const [selection, setSelection] = useState<ResidentBillSummary | null>(null)
   const [receivedOn, setReceivedOn] = useState('')
   const [paymentAmount, setPaymentAmount] = useState('')
@@ -52,7 +53,7 @@ function AdminBillList() {
   const staircaseId = filters.blockId === blockId && staircases.some(stair => stair.id === filters.staircaseId)
     ? filters.staircaseId : ''
   const waitingForScope = blocks.loading && Boolean(filters.blockId || filters.staircaseId)
-  const scope = `${blockId}:${staircaseId}`
+  const scope = `${identity}:${blockId}:${staircaseId}`
   const available = months?.key === scope ? months : undefined
   const savedPeriod = filters.blockId === blockId && filters.staircaseId === staircaseId ? filters.period : ''
   const waitingForPeriod = Boolean(savedPeriod) && !available
@@ -67,8 +68,8 @@ function AdminBillList() {
     if (waitingForScope) return
     const abort = new AbortController()
     financeBillsApi.periods({ blockId, staircaseId }, abort.signal)
-      .then(values => { if (!abort.signal.aborted) setMonths({ key: scope, values }) })
-      .catch(() => { if (!abort.signal.aborted) setMonths({ key: scope, values: [], error: true }) })
+      .then(values => { if (!abort.signal.aborted) setMonths({ key: scope, revision, values }) })
+      .catch(() => { if (!abort.signal.aborted) setMonths({ key: scope, revision, values: [], error: true }) })
     return () => abort.abort()
   }, [blockId, staircaseId, scope, revision, waitingForScope])
 
@@ -81,16 +82,15 @@ function AdminBillList() {
       if (abort.signal.aborted) return
       const lastPage = Math.max(1, Math.ceil(data.totalCount / data.pageSize))
       if (page > lastPage) setPage(lastPage)
-      else setState({ key, data })
-    }).catch(() => { if (!abort.signal.aborted) setState({ key, error: true }) })
+      else setState({ key, revision, settledAt: Date.now(), data })
+    }).catch((error: unknown) => {
+      if (!abort.signal.aborted) setState({ key, revision, settledAt: Date.now(), error: true, timedOut: isRequestTimeout(error) })
+    })
     return () => abort.abort()
   }, [blockId, staircaseId, period, search, requestsOnly, page, key, revision, waitingForScope, waitingForPeriod])
 
-  useEffect(() => {
-    const refresh = () => setRevision(value => value + 1)
-    window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
-  }, [])
+  useFinanceFocus(!action && current?.revision === revision && available?.revision === revision
+    ? current.settledAt : undefined, () => setRevision(value => value + 1))
 
   const periodLabel = (bill: ResidentBillSummary) => new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric' })
     .format(new Date(bill.year, bill.month - 1, 1))
@@ -117,7 +117,7 @@ function AdminBillList() {
       request.complete()
       if (!active.current) return
       setState(previous => previous?.data && previous.key === key ? {
-        key, data: { ...previous.data,
+        ...previous, data: { ...previous.data,
           items: previous.data.items.flatMap(item => item.bill.id !== paid.id ? [item] : requestsOnly ? [] : [{ ...item, bill: paid }]),
           totalCount: previous.data.totalCount - (requestsOnly ? 1 : 0),
         },
@@ -216,7 +216,7 @@ function AdminBillList() {
       <Stack spacing={2} role="tabpanel" id="bill-list-panel" aria-labelledby={requestsOnly ? 'payment-requests-tab' : 'all-bills-tab'}>
         {notice && <Alert severity={notice.severity} onClose={() => setNotice(undefined)}>{notice.message}</Alert>}
         {!current ? <LoadingState label={t('finance.billing.loading')} /> : current.error
-          ? <LoadErrorState helperText={t('billPayments.listError')} onRetry={retry} /> : current.data &&
+          ? <LoadErrorState helperText={t(current.timedOut ? 'loadErrorState.timeout' : 'billPayments.listError')} onRetry={retry} /> : current.data &&
           <ResponsiveDataView ariaLabel={t(requestsOnly ? 'billPayments.requests' : 'billPayments.allBills')}
             paginationId="admin-bills" paginationResetKey={filterKey} columns={columns} rows={current.data.items} getRowId={row => row.bill.id}
             serverPagination={{ page, totalCount: current.data.totalCount, onPageChange: setPage }}

@@ -1,3 +1,5 @@
+import type { AccountLanguage } from '../i18n/accountLanguage'
+
 export type PersonStatus = 'active' | 'inactive'
 export type ResidentAccountStatus = 'no_account' | 'invited' | 'active'
 export type ResidentRole = 'owner' | 'tenant' | 'co_owner' | 'family_member'
@@ -112,6 +114,7 @@ export type BuildingAdminAssignment = {
 }
 
 export type MockAccount = {
+  preferredLanguage?: AccountLanguage | null
   id: string
   name: string
   email: string

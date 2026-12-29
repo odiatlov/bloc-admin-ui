@@ -17,12 +17,12 @@ export const waterReadingsApi = {
     apiPut<{ apartmentId: string; year: number; month: number; householdCount: number }, boolean>('/water-readings/occupants', { apartmentId, year, month, householdCount }),
   sendReminder: (apartmentId: string, year: number, month: number) =>
     apiPost<Record<string, never>, boolean>(`/water-consumptions/${apartmentId}/reminder?year=${year}&month=${month}`, {}),
-  getConsumptions: (year: number | null, month: number | null, role: 'Admin' | 'Censor') =>
-    apiGet<WaterConsumptionReportResponse>(`/water-consumptions?role=${role}${year !== null && month !== null ? `&year=${year}&month=${month}` : ''}`),
+  getConsumptions: (year: number | null, month: number | null, role: 'Admin' | 'Censor', signal?: AbortSignal) =>
+    apiGet<WaterConsumptionReportResponse>(`/water-consumptions?role=${role}${year !== null && month !== null ? `&year=${year}&month=${month}` : ''}`, signal),
   getMetersByApartment: (apartmentId: string) =>
     apiGet<ApartmentWaterMeterResponse[]>(`/apartments/${apartmentId}/water-meters`),
-  getApartmentConfiguration: (apartmentId: string) =>
-    apiGet<ApartmentWaterConfigurationResponse>(`/apartments/${apartmentId}/water-meters/configuration`),
+  getApartmentConfiguration: (apartmentId: string, signal?: AbortSignal) =>
+    apiGet<ApartmentWaterConfigurationResponse>(`/apartments/${apartmentId}/water-meters/configuration`, signal),
   updateApartmentConfiguration: (apartmentId: string, request: UpdateApartmentWaterConfigurationRequest) =>
     apiPut<UpdateApartmentWaterConfigurationRequest, ApartmentWaterConfigurationResponse>(`/apartments/${apartmentId}/water-meters/configuration`, request),
   createMeter: (apartmentId: string, request: CreateApartmentWaterMeterRequest) =>
@@ -30,12 +30,12 @@ export const waterReadingsApi = {
   updateMeter: (meterId: string, request: UpdateApartmentWaterMeterRequest) =>
     apiPut<UpdateApartmentWaterMeterRequest, ApartmentWaterMeterResponse>(`/water-meters/${meterId}`, request),
   deactivateMeter: (meterId: string) => apiDelete<string>(`/water-meters/${meterId}`),
-  getBlockSettings: (blockId: string) =>
-    apiGet<BlockWaterReadingSettingsResponse>(`/blocks/${blockId}/water-reading-settings`),
+  getBlockSettings: (blockId: string, signal?: AbortSignal) =>
+    apiGet<BlockWaterReadingSettingsResponse>(`/blocks/${blockId}/water-reading-settings`, signal),
   updateBlockSettings: (blockId: string, request: UpdateBlockWaterReadingSettingsRequest) =>
     apiPut<UpdateBlockWaterReadingSettingsRequest, BlockWaterReadingSettingsResponse>(`/blocks/${blockId}/water-reading-settings`, request),
-  getReadingsByBlock: (blockId: string, year: number, month: number) =>
-    apiGet<WaterMeterReadingResponse[]>(`/blocks/${blockId}/water-readings?year=${year}&month=${month}`),
+  getReadingsByBlock: (blockId: string, year: number, month: number, signal?: AbortSignal) =>
+    apiGet<WaterMeterReadingResponse[]>(`/blocks/${blockId}/water-readings?year=${year}&month=${month}`, signal),
   createReading: (request: CreateWaterMeterReadingRequest) =>
     apiPost<CreateWaterMeterReadingRequest, WaterMeterReadingResponse>('/water-readings', request),
 }

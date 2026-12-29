@@ -138,7 +138,7 @@ const AdminDashboard: React.FC = () => {
           alignItems: 'stretch',
         }}
       >
-        <ActivityFeed activity={summary?.activity ?? []} loading={finance.loading} error={!!finance.error}
+        <ActivityFeed activity={summary?.activity ?? []} loading={finance.loading} error={!!finance.error} timedOut={finance.timedOut}
           onRetry={finance.refresh} isDemo={financeAvailable} />
         <AlertsPanel />
       </Box>

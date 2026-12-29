@@ -15,11 +15,12 @@ type Props = {
   activity: FinanceDashboard['activity']
   loading: boolean
   error: boolean
+  timedOut?: boolean
   onRetry: () => void
   isDemo: boolean
 }
 
-const AdminActivityFeed: React.FC<Props> = ({ activity, loading, error, onRetry, isDemo }) => {
+const AdminActivityFeed: React.FC<Props> = ({ activity, loading, error, timedOut, onRetry, isDemo }) => {
   const { t, i18n } = useTranslation()
   const month = new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric' })
   const items = isDemo ? demoActivity.map(item => ({
@@ -37,7 +38,7 @@ const AdminActivityFeed: React.FC<Props> = ({ activity, loading, error, onRetry,
   return (
     <ContentCard title={t('dashboard.admin.activity.title')}>
       {loading ? <LoadingState variant="compact" label={t('finance.billing.loading')} />
-        : error ? <LoadErrorState inline helperText={t('dashboard.admin.financeLoadError')} onRetry={onRetry} />
+        : error ? <LoadErrorState inline helperText={t(timedOut ? 'loadErrorState.timeout' : 'dashboard.admin.financeLoadError')} onRetry={onRetry} />
           : <DashboardActivityList items={items} emptyText={t('dashboard.admin.activity.empty')} />}
     </ContentCard>
   )

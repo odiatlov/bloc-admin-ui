@@ -39,6 +39,7 @@ const PublishedResidentBills = () => {
   const waitingForPeriod = Boolean(filters.period) && periods.loading
   const list = useResidentBills(page, period, !waitingForPeriod)
   const detail = useResidentBill(selectedId)
+  const detailError = detail.error ? t(detail.timedOut ? 'loadErrorState.timeout' : 'residentFinance.billError') : undefined
   const changePeriod = (value: string) => { setFilters({ period: value, page: 1 }); setSelection(null) }
   const retryBills = () => {
     if (periods.error) periods.refresh()
@@ -76,9 +77,9 @@ const PublishedResidentBills = () => {
   ]
   return <Box sx={{ display: 'grid', gap: 2 }}>
     <ResidentBillMonthFilter periods={periods.data ?? []} value={period} onChange={changePeriod} />
-    {periods.error && list.data && <LoadErrorState inline helperText={t('residentFinance.periodsError')} onRetry={periods.refresh} />}
+    {periods.error && list.data && <LoadErrorState inline helperText={t(periods.timedOut ? 'loadErrorState.timeout' : 'residentFinance.periodsError')} onRetry={periods.refresh} />}
     {waitingForPeriod || list.loading ? <LoadingState label={t('finance.billing.loading')} />
-      : list.error ? <LoadErrorState helperText={t('residentFinance.billsError')} onRetry={retryBills} />
+      : list.error ? <LoadErrorState helperText={t(list.timedOut ? 'loadErrorState.timeout' : 'residentFinance.billsError')} onRetry={retryBills} />
         : list.data && <ResponsiveDataView paginationId="resident-published-bills" paginationResetKey={`${identity}:${period}`}
           ariaLabel={t('sidebar.myBills')} rows={list.data.items} columns={columns} getRowId={bill => bill.id}
           serverPagination={{ page, totalCount: list.data.totalCount, onPageChange: page => setFilters({ period, page }) }}
@@ -86,13 +87,13 @@ const PublishedResidentBills = () => {
             ? <EmptyState headline={t('billPayments.noBills')} helperText="" actionLabel={t('finance.billing.allMonths')} onAction={() => changePeriod('')} />
             : <EmptyState headline={t('residentFinance.noPublishedBills')} helperText={t('residentFinance.noPublishedHelp')} />} />}
     <InvoiceBreakdownDrawer invoice={null} bill={drawerBill ?? null} open={selection?.origin === 'view'} loading={detail.loading}
-      error={detail.error ? t('residentFinance.billError') : undefined} onRetry={detail.refresh}
+      error={detailError} onRetry={detail.refresh}
       onClose={() => setSelection(null)} formatCurrency={money}
       onPay={drawerBill && payable(drawerBill.bill) ? () => chooseMethod(true) : undefined} />
     {selection?.origin === 'cost' && !selection.choosingMethod && <BillCostDialog detail={detail.data} loading={detail.loading}
-      error={detail.error} onRetry={detail.refresh} onClose={() => setSelection(null)} onContinue={() => chooseMethod(true)} />}
+      error={detailError} onRetry={detail.refresh} onClose={() => setSelection(null)} onContinue={() => chooseMethod(true)} />}
     {selection?.choosingMethod && <BillPaymentMethodDialog detail={detail.data} loading={detail.loading}
-      error={detail.error} onRetry={detail.refresh} onClose={() => chooseMethod(false)}
+      error={detailError} onRetry={detail.refresh} onClose={() => chooseMethod(false)}
       onRequest={residentFinanceApi.requestCash} onSent={requestSent} />}
   </Box>
 }
